@@ -2,12 +2,12 @@ const DATA = window.SANQIAN_DATA || { quotes: [], images: [], articles: [] };
 const DB_NAME = 'sanqianji-v02';
 const STORE = 'items';
 const CATEGORY = {
-  hot: ['热评', '#9c6b58'],
-  god: ['神评', '#786b92'],
-  famous: ['名言', '#607b68'],
-  insight: ['见解', '#65798b'],
-  tucao: ['吐槽', '#9a7a50'],
-  long: ['长段', '#77746d']
+  hot: ['热评', '#df806b'],
+  god: ['神评', '#8f83d8'],
+  famous: ['名言', '#63a88f'],
+  insight: ['见解', '#6d9ec4'],
+  tucao: ['吐槽', '#c99a4d'],
+  long: ['长段', '#9b7b92']
 };
 const SEED_IMAGE_SIZE = {
   'img-seed-1': [900, 1120],
@@ -145,15 +145,19 @@ function cardWidth(q, idx) {
   return 330 + (idx % 4) * 22;
 }
 function quoteCard(q, idx) {
-  const [name, color] = CATEGORY[q.category] || ['收录', '#77746d'];
+  const [name, color] = CATEGORY[q.category] || ['收录', '#8a8691'];
   const source = q.source || '三千集';
+  const likes = Number(q.likes || 0).toLocaleString('zh-CN');
   return `<a class="flow-card ${q.category === 'long' ? 'long' : ''}" href="./reader.html?type=quote&id=${encodeURIComponent(q.id)}" style="--card-width:${cardWidth(q, idx)}px;--kind:${color}">
     <div class="flow-card-top">
-      <span class="flow-kind"><i></i>${esc(name)} · ${esc(source)}</span>
-      <span class="flow-index">${String((idx % 99) + 1).padStart(2, '0')}</span>
+      <span class="flow-kind"><i></i>${esc(name)}</span>
+      <span class="flow-source">${esc(source)}</span>
     </div>
     <blockquote>${esc(q.content)}</blockquote>
-    <div class="flow-card-bottom"><strong>${esc(q.author || '未署名')}</strong><span class="flow-open"><i data-lucide="arrow-up-right"></i></span></div>
+    <div class="flow-card-bottom">
+      <strong>${esc(q.author || '未署名')}</strong>
+      <span class="flow-likes"><i data-lucide="heart"></i>${likes}</span>
+    </div>
   </a>`;
 }
 function laneCount(count) {

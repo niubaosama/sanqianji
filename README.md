@@ -1,4 +1,4 @@
-# 三千集 v0.5
+# 三千集 v0.6
 
 句子、图片与文章的公开内容展示项目。
 
@@ -16,7 +16,7 @@ python -m http.server 8000
 http://localhost:8000
 ```
 
-## v0.5
+## v0.6
 
 - 重写首页首屏，缩小 hero 的占用空间。
 - 重做句子卡片的排版、颜色、边框与交互。
@@ -31,7 +31,7 @@ http://localhost:8000
 ## 目录
 
 ```text
-sanqianji-v0.5/
+sanqianji-v0.6/
 ├─ index.html
 ├─ reader.html
 ├─ styles.css
@@ -47,3 +47,12 @@ sanqianji-v0.5/
 
 - Lucide：界面图标。
 - PhotoSwipe 5.4.4：图片预览、缩放、手势与键盘浏览。
+
+
+## v0.6
+- 重做首页色彩、卡片与动效层次。
+- traffic-lane 仍只在真实溢出时滚动。
+- 首页句子卡片移除序号、角落装饰和打开按钮。
+- 统一 index / reader 的品牌位置。
+- 修复打字机文字持续重排与结束跳行。
+- 阅读页点赞支持 +1、取消与本地记忆。

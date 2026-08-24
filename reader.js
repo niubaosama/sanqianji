@@ -2,8 +2,10 @@ const DATA = window.SANQIAN_DATA || { quotes: [], articles: [] };
 const DB_NAME = 'sanqianji-v02';
 const STORE = 'items';
 const CATEGORY = {
-  hot: ['热评'], god: ['神评'], famous: ['名言'], insight: ['见解'], tucao: ['吐槽'], long: ['长段']
+  hot: ['热评', '#df806b'], god: ['神评', '#8f83d8'], famous: ['名言', '#63a88f'],
+  insight: ['见解', '#6d9ec4'], tucao: ['吐槽', '#c99a4d'], long: ['长段', '#9b7b92']
 };
+const LIKE_KEY = 'sanqian-reader-likes-v1';
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const esc = (v = '') => String(v).replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
@@ -24,6 +26,37 @@ let transitioning = false;
 let wheelLocked = false;
 let touchStartX = 0;
 let touchStartY = 0;
+let likedIds = (() => {
+  try { return new Set(JSON.parse(localStorage.getItem(LIKE_KEY) || '[]').map(String)); } catch (_) { return new Set(); }
+})();
+
+function saveLikedIds() {
+  try { localStorage.setItem(LIKE_KEY, JSON.stringify([...likedIds])); } catch (_) {}
+}
+function currentLikeCount(item) {
+  return Number(item?.likes || 0) + (item && likedIds.has(String(item.id)) ? 1 : 0);
+}
+function syncLikeButton(item) {
+  const button = $('#readerLike');
+  const count = $('#readerLikes');
+  if (!button || !count || !item) return;
+  const liked = likedIds.has(String(item.id));
+  button.classList.toggle('liked', liked);
+  button.setAttribute('aria-pressed', String(liked));
+  button.setAttribute('aria-label', liked ? '取消喜欢' : '喜欢');
+  count.textContent = currentLikeCount(item).toLocaleString('zh-CN');
+}
+function toggleCurrentLike() {
+  if (type !== 'quote' || !items[index]) return;
+  const id = String(items[index].id);
+  const willLike = !likedIds.has(id);
+  willLike ? likedIds.add(id) : likedIds.delete(id);
+  saveLikedIds();
+  syncLikeButton(items[index]);
+  const button = $('#readerLike');
+  button?.classList.remove('like-pop');
+  requestAnimationFrame(() => button?.classList.add('like-pop'));
+}
 
 function icons() {
   try { window.lucide?.createIcons?.(); } catch (e) { console.warn('Icon render skipped', e); }
@@ -58,30 +91,36 @@ async function dbGetAll() {
   });
 }
 function desiredId() { return params.get('id'); }
-function stopTyping() { clearTimeout(typingTimer); typingTimer = null; }
+function stopTyping() {
+  clearTimeout(typingTimer);
+  typingTimer = null;
+  $('#readerTyping')?.classList.remove('is-typing');
+}
 function delayFor(ch) {
-  if (/[。！？!?]/.test(ch)) return 150;
-  if (/[，、；：,;:]/.test(ch)) return 72;
-  if (/\s/.test(ch)) return 12;
-  return 20 + Math.random() * 20;
+  if (/[。！？!?]/.test(ch)) return 145;
+  if (/[，、；：,;:]/.test(ch)) return 66;
+  if (/\s/.test(ch)) return 10;
+  return 18 + Math.random() * 16;
 }
 function typeQuote(text) {
   stopTyping();
   const el = $('#readerTyping');
-  const caret = $('#typeCaret');
-  if (!el || !caret) return;
+  if (!el) return;
   el.textContent = '';
-  caret.classList.remove('done');
+  el.classList.add('is-typing');
   let i = 0;
   const step = () => {
-    if (i >= text.length) { caret.classList.add('done'); return; }
-    const batch = text.length > 180 && Math.random() > .54 ? 2 : 1;
-    el.textContent += text.slice(i, i + batch);
+    if (i >= text.length) {
+      el.classList.remove('is-typing');
+      return;
+    }
+    const batch = text.length > 220 && Math.random() > .58 ? 2 : 1;
+    el.append(document.createTextNode(text.slice(i, i + batch)));
     const last = text[Math.min(text.length - 1, i + batch - 1)];
     i += batch;
     typingTimer = setTimeout(step, delayFor(last));
   };
-  typingTimer = setTimeout(step, 100);
+  typingTimer = setTimeout(step, 130);
 }
 function updateItemProgress() {
   $('#readerIndex').textContent = two(index + 1);
@@ -104,7 +143,8 @@ function fillQuote(q) {
   $('#readerCategory').textContent = CATEGORY[q.category]?.[0] || '收录';
   $('#readerSource').textContent = q.source || '三千集';
   $('#readerAuthor').textContent = q.author || '未署名';
-  $('#readerLikes').textContent = Number(q.likes || 0).toLocaleString('zh-CN');
+  syncLikeButton(q);
+  document.documentElement.style.setProperty('--reader-accent', CATEGORY[q.category]?.[1] || '#8f83d8');
   $('#readerTags').innerHTML = (q.tags || []).map(t => `<span>${esc(t)}</span>`).join('');
   setQuoteLength(card, q.content);
   card.scrollTop = 0;
@@ -118,6 +158,7 @@ function paragraphs(text) {
 }
 function fillArticle(a) {
   stopTyping();
+  document.documentElement.style.setProperty('--reader-accent', '#7f93c8');
   document.body.classList.add('article-mode');
   $$('.quote-only').forEach(el => el.classList.add('hidden'));
   $('#quoteReader').classList.add('hidden');
@@ -176,7 +217,7 @@ function bindReaderEvents() {
   $('#nextItem').onclick = next;
   $('#replayTyping').onclick = () => { if (type === 'quote' && items[index]) typeQuote(items[index].content || ''); };
   $('#readerThemeToggle').onclick = toggleTheme;
-  $('#readerLike').onclick = () => $('#readerLike').classList.toggle('liked');
+  $('#readerLike').onclick = toggleCurrentLike;
   $('#progressTrack').onclick = e => {
     const r = e.currentTarget.getBoundingClientRect();
     const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / Math.max(1, r.width)));
