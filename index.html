@@ -4,13 +4,14 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#f2f0eb" />
-  <title>三千集</title>
-  <meta name="description" content="三千集：句子、图片与文章。" />
+  <title>叁仟雧</title>
+  <meta name="description" content="叁仟雧：句子、图片与文章。" />
   <script>
     (() => {
-      const saved = localStorage.getItem('sanqian-theme');
+      let setting = 'system';
+      try { setting = JSON.parse(localStorage.getItem('sanqian-settings-v1') || '{}').theme || localStorage.getItem('sanqian-theme') || 'system'; } catch (_) {}
       const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.dataset.theme = saved || (dark ? 'dark' : 'light');
+      document.documentElement.dataset.theme = setting === 'system' ? (dark ? 'dark' : 'light') : setting;
     })();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css" />
@@ -18,9 +19,9 @@
 </head>
 <body class="home-page">
   <header class="topbar" id="topbar">
-    <a class="brand" href="./index.html" aria-label="三千集首页">
-      <span class="brand-mark">三千</span>
-      <span class="brand-name">三千集</span>
+    <a class="brand" href="./index.html" aria-label="叁仟雧首页">
+      <span class="brand-mark">叁仟</span>
+      <span class="brand-name">叁仟雧</span>
     </a>
 
     <nav class="view-switch" aria-label="内容类型">
@@ -32,6 +33,7 @@
     <div class="top-actions">
       <button class="icon-btn" id="searchToggle" aria-label="搜索" title="搜索"><i data-lucide="search"></i></button>
       <button class="icon-btn" id="themeToggle" aria-label="切换明暗模式" title="切换明暗模式"><i data-lucide="moon"></i></button>
+      <button class="icon-btn" id="settingsToggle" aria-label="设置" title="设置"><i data-lucide="settings-2"></i></button>
       <button class="add-btn" id="openComposer"><i data-lucide="plus"></i><span>收录</span></button>
     </div>
   </header>
@@ -47,7 +49,7 @@
   <main>
     <section class="hero" aria-labelledby="siteTitle">
       <div class="hero-copy">
-        <h1 id="siteTitle">三千集</h1>
+        <h1 id="siteTitle">叁仟雧</h1>
         <p>句子、图片与文章</p>
       </div>
       <div class="hero-stats" aria-label="内容统计">
@@ -98,8 +100,8 @@
   </main>
 
   <footer class="site-footer">
-    <strong>三千集</strong>
-    <span>v0.6</span>
+    <strong>叁仟雧</strong>
+    <span>v0.7</span>
   </footer>
 
   <dialog class="composer" id="composer">
@@ -144,14 +146,33 @@
         </div>
       </div>
 
-      <label class="field"><span>标签</span><input name="tags" placeholder="用逗号分隔" /></label>
+      <label class="field"><span>标签</span><input name="tags" placeholder="最多 2 个；建议：生活、成长、思想、文学、社会、教育、勇气、时间、幽默" /></label>
       <footer class="composer-foot"><button class="save-btn" type="submit">保存</button></footer>
+    </form>
+  </dialog>
+
+
+  <dialog class="settings-dialog" id="settingsDialog">
+    <form class="settings-card" method="dialog">
+      <header class="settings-head">
+        <div><span class="dialog-kicker">设置</span><h2>显示与阅读</h2></div>
+        <button class="close-btn" type="button" data-settings-close aria-label="关闭"><i data-lucide="x"></i></button>
+      </header>
+      <div class="settings-list">
+        <label class="setting-row"><span><b>外观</b><small>跟随系统或固定主题</small></span><select data-setting="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+        <label class="setting-row"><span><b>字号</b><small>影响列表与阅读正文</small></span><select data-setting="textSize"><option value="compact">较小</option><option value="standard">标准</option><option value="large">较大</option></select></label>
+        <label class="setting-row"><span><b>阅读字体</b><small>句子与文章正文</small></span><select data-setting="readingFont"><option value="serif">宋体 / 衬线</option><option value="sans">黑体 / 无衬线</option></select></label>
+        <label class="setting-row"><span><b>动画</b><small>减少页面中的位移与氛围动画</small></span><select data-setting="motion"><option value="standard">标准</option><option value="reduced">减少</option></select></label>
+        <label class="setting-row setting-switch"><span><b>打字机</b><small>进入句子时逐字显示</small></span><input type="checkbox" data-setting="typewriter"><i></i></label>
+        <label class="setting-row"><span><b>打字速度</b><small>只影响打字机效果</small></span><select data-setting="typingSpeed"><option value="slow">慢</option><option value="standard">标准</option><option value="fast">快</option></select></label>
+      </div>
     </form>
   </dialog>
 
   <div class="toast" id="toast"></div>
 
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script src="./settings.js"></script>
   <script src="./content.js"></script>
   <script src="./app.js"></script>
   <script type="module" src="./gallery.js"></script>

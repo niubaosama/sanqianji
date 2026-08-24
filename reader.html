@@ -4,25 +4,27 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#f2f0eb" />
-  <title>阅读 · 三千集</title>
+  <title>阅读 · 叁仟雧</title>
   <script>
     (() => {
-      const saved = localStorage.getItem('sanqian-theme');
+      let setting = 'system';
+      try { setting = JSON.parse(localStorage.getItem('sanqian-settings-v1') || '{}').theme || localStorage.getItem('sanqian-theme') || 'system'; } catch (_) {}
       const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.dataset.theme = saved || (dark ? 'dark' : 'light');
+      document.documentElement.dataset.theme = setting === 'system' ? (dark ? 'dark' : 'light') : setting;
     })();
   </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="reader-page">
   <header class="reader-header">
-    <a class="brand reader-brand" href="./index.html" aria-label="返回三千集">
-      <span class="brand-mark">三千</span>
-      <span class="brand-name">三千集</span>
+    <a class="brand reader-brand" href="./index.html" aria-label="返回叁仟雧">
+      <span class="brand-mark">叁仟</span>
+      <span class="brand-name">叁仟雧</span>
     </a>
     <div class="reader-header-actions">
       <button class="reader-icon-btn quote-only" id="replayTyping" type="button" title="重播打字" aria-label="重播打字"><i data-lucide="rotate-ccw"></i></button>
       <button class="reader-icon-btn" id="readerThemeToggle" type="button" title="切换明暗模式" aria-label="切换明暗模式"><i data-lucide="moon"></i></button>
+      <button class="reader-icon-btn" id="readerSettingsToggle" type="button" title="设置" aria-label="设置"><i data-lucide="settings-2"></i></button>
       <a class="reader-icon-btn" href="./index.html" title="返回" aria-label="返回"><i data-lucide="x"></i></a>
     </div>
   </header>
@@ -30,11 +32,12 @@
   <main class="reader-stage">
     <div class="reader-loading" id="readerLoading">加载中</div>
 
+    <div class="reader-overline reader-overline-top quote-only hidden" id="quoteOverline">
+      <span id="readerCategory"></span>
+      <span id="readerSource"></span>
+    </div>
+
     <article class="reader-content reader-quote hidden" id="quoteReader">
-      <div class="reader-overline">
-        <span id="readerCategory"></span>
-        <span id="readerSource"></span>
-      </div>
       <blockquote id="readerQuote"><span id="readerTyping"></span></blockquote>
       <footer class="reader-meta">
         <div class="reader-author-block">
@@ -66,7 +69,26 @@
     <button id="nextItem" aria-label="下一条"><i data-lucide="chevron-right"></i></button>
   </nav>
 
+
+  <dialog class="settings-dialog" id="settingsDialog">
+    <form class="settings-card" method="dialog">
+      <header class="settings-head">
+        <div><span class="dialog-kicker">设置</span><h2>显示与阅读</h2></div>
+        <button class="close-btn" type="button" data-settings-close aria-label="关闭"><i data-lucide="x"></i></button>
+      </header>
+      <div class="settings-list">
+        <label class="setting-row"><span><b>外观</b><small>跟随系统或固定主题</small></span><select data-setting="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
+        <label class="setting-row"><span><b>字号</b><small>影响列表与阅读正文</small></span><select data-setting="textSize"><option value="compact">较小</option><option value="standard">标准</option><option value="large">较大</option></select></label>
+        <label class="setting-row"><span><b>阅读字体</b><small>句子与文章正文</small></span><select data-setting="readingFont"><option value="serif">宋体 / 衬线</option><option value="sans">黑体 / 无衬线</option></select></label>
+        <label class="setting-row"><span><b>动画</b><small>减少页面中的位移与氛围动画</small></span><select data-setting="motion"><option value="standard">标准</option><option value="reduced">减少</option></select></label>
+        <label class="setting-row setting-switch"><span><b>打字机</b><small>进入句子时逐字显示</small></span><input type="checkbox" data-setting="typewriter"><i></i></label>
+        <label class="setting-row"><span><b>打字速度</b><small>只影响打字机效果</small></span><select data-setting="typingSpeed"><option value="slow">慢</option><option value="standard">标准</option><option value="fast">快</option></select></label>
+      </div>
+    </form>
+  </dialog>
+
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script src="./settings.js"></script>
   <script src="./content.js"></script>
   <script src="./reader.js"></script>
 </body>

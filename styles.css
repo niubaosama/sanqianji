@@ -380,3 +380,85 @@ html[data-theme="dark"] .reader-page::after{opacity:.12}
 @media(prefers-reduced-motion:reduce){
   .traffic-lane,.reader-page::before{animation:none!important}.flow-card:hover,.image-card:hover,.reader-icon-btn:hover{transform:none!important}
 }
+
+/* =========================
+   v0.7 refinement + settings
+   ========================= */
+:root{
+  --reading-font:var(--serif);
+  --v07-blue:#7388d8;
+  --v07-coral:#d98f79;
+  --v07-mint:#6ba98f;
+  --v07-violet:#9a83c8;
+}
+html[data-reading-font="sans"]{--reading-font:var(--sans)}
+html[data-reading-font="serif"]{--reading-font:var(--serif)}
+.flow-card blockquote,.reader-content blockquote,.article-reader-head h1,.article-body{font-family:var(--reading-font)}
+
+/* brand: home baseline stays put; reader text intentionally sits slightly lower */
+.brand-name{transform:translateY(0)}
+.reader-brand .brand-name{transform:translateY(2.5px)}
+
+/* a little more atmosphere without turning the page into an animation demo */
+.home-page{position:relative;isolation:isolate}
+.home-page::before,.home-page::after{content:"";position:fixed;z-index:-1;pointer-events:none;border-radius:999px;filter:blur(34px);opacity:.34}
+.home-page::before{width:34vw;height:34vw;min-width:320px;min-height:320px;left:-12vw;top:17vh;background:color-mix(in srgb,var(--v07-blue) 17%,transparent);animation:v07-float-a 18s ease-in-out infinite alternate}
+.home-page::after{width:30vw;height:30vw;min-width:280px;min-height:280px;right:-10vw;top:48vh;background:color-mix(in srgb,var(--v07-coral) 14%,transparent);animation:v07-float-b 21s ease-in-out infinite alternate}
+@keyframes v07-float-a{to{transform:translate3d(6vw,5vh,0) scale(1.08)}}
+@keyframes v07-float-b{to{transform:translate3d(-5vw,-5vh,0) scale(.94)}}
+.hero,.toolbar{animation:v07-rise .55s var(--ease) both}.toolbar{animation-delay:.08s}
+@keyframes v07-rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.view-btn.active{animation:v07-pill .26s var(--ease)}
+@keyframes v07-pill{0%{transform:scale(.96)}65%{transform:scale(1.025)}100%{transform:scale(1)}}
+
+/* cards keep their clean geometry, with a restrained moving sheen on hover */
+.flow-card::before{content:""!important;display:block!important;position:absolute!important;inset:-30% auto -30% -38%!important;width:34%!important;height:auto!important;background:linear-gradient(100deg,transparent,rgba(255,255,255,.34),transparent)!important;opacity:0!important;transform:skewX(-16deg)!important;transition:left .62s var(--ease),opacity .2s ease!important;pointer-events:none;z-index:4}
+html[data-theme="dark"] .flow-card::before{background:linear-gradient(100deg,transparent,rgba(255,255,255,.08),transparent)!important}
+.flow-card:hover::before{left:116%!important;opacity:.8!important}
+.flow-card blockquote{transition:transform .28s var(--ease),color .2s ease}
+.flow-card:hover blockquote{transform:translateY(-2px)}
+.flow-card-top,.flow-card-bottom{transition:transform .28s var(--ease)}
+.flow-card:hover .flow-card-top{transform:translateY(-1px)}
+.flow-card:hover .flow-card-bottom{transform:translateY(1px)}
+.image-card,.article-card{animation:v07-item .46s var(--ease) both}
+.image-card:nth-child(3n+2),.article-card:nth-child(3n+2){animation-delay:.045s}.image-card:nth-child(3n),.article-card:nth-child(3n){animation-delay:.09s}
+@keyframes v07-item{from{opacity:0;transform:translateY(12px) scale(.992)}to{opacity:1;transform:none}}
+
+/* reader overline moves to a quiet, stable top position */
+.reader-overline-top{position:fixed;z-index:24;left:50%;top:96px;transform:translateX(-50%);width:min(1020px,calc(100vw - 40px));margin:0!important;padding:0 2px;pointer-events:none;animation:v07-overline .45s var(--ease) both}
+@keyframes v07-overline{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+.reader-content{animation:v07-reader-settle .52s var(--ease) both}
+@keyframes v07-reader-settle{from{opacity:.2;transform:translateY(8px);filter:blur(2px)}to{opacity:1;transform:none;filter:none}}
+
+/* settings */
+.settings-dialog{width:min(610px,calc(100vw - 24px));max-height:min(760px,calc(100vh - 24px));padding:0;border:0;border-radius:24px;background:transparent;color:var(--text);overflow:visible}
+.settings-dialog::backdrop{background:rgba(15,17,22,.30);backdrop-filter:blur(7px)}
+.settings-card{padding:24px;border:1px solid var(--line);border-radius:24px;background:color-mix(in srgb,var(--surface-raised) 94%,transparent);box-shadow:0 34px 100px rgba(22,25,34,.22);backdrop-filter:blur(28px) saturate(1.14);animation:v07-dialog .28s var(--ease)}
+@keyframes v07-dialog{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.settings-head{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;margin-bottom:14px}.settings-head h2{margin:4px 0 0;font-size:27px;letter-spacing:-.035em}.settings-list{display:grid}.setting-row{min-height:72px;display:flex;align-items:center;justify-content:space-between;gap:24px;border-top:1px solid var(--line)}.setting-row>span{display:grid;gap:4px;min-width:0}.setting-row b{font-size:15px;font-weight:700}.setting-row small{color:var(--muted);font-size:12px;line-height:1.45}.setting-row select{min-width:126px;height:38px;padding:0 34px 0 11px;border:1px solid var(--line);border-radius:11px;background:var(--surface);outline:0;font-size:13px}.setting-switch{position:relative}.setting-switch input{position:absolute;opacity:0;pointer-events:none}.setting-switch>i{width:46px;height:26px;border-radius:999px;background:var(--surface-soft);border:1px solid var(--line);position:relative;transition:.22s var(--ease);flex:none}.setting-switch>i::after{content:"";position:absolute;width:20px;height:20px;left:2px;top:2px;border-radius:50%;background:var(--surface-raised);box-shadow:0 2px 7px rgba(0,0,0,.12);transition:.22s var(--ease)}.setting-switch input:checked+i{background:color-mix(in srgb,var(--accent) 68%,var(--surface-soft));border-color:transparent}.setting-switch input:checked+i::after{transform:translateX(20px)}
+
+/* text-size setting */
+html[data-text-size="compact"] body{font-size:17px}
+html[data-text-size="large"] body{font-size:19px}
+html[data-text-size="compact"] .flow-card blockquote{font-size:clamp(20px,1.45vw,24px)}
+html[data-text-size="large"] .flow-card blockquote{font-size:clamp(24px,1.75vw,29px)}
+html[data-text-size="compact"] .reader-content blockquote{font-size:clamp(36px,4.2vw,54px)}
+html[data-text-size="large"] .reader-content blockquote{font-size:clamp(44px,5vw,66px)}
+html[data-text-size="compact"] .reader-content.is-long blockquote{font-size:clamp(31px,3.3vw,43px)}
+html[data-text-size="large"] .reader-content.is-long blockquote{font-size:clamp(37px,3.9vw,52px)}
+html[data-text-size="compact"] .reader-content.is-very-long blockquote{font-size:clamp(23px,2.15vw,29px)}
+html[data-text-size="large"] .reader-content.is-very-long blockquote{font-size:clamp(27px,2.55vw,34px)}
+html[data-text-size="compact"] .article-body{font-size:20px}html[data-text-size="large"] .article-body{font-size:24px}
+
+/* user-selected reduced motion, independent of OS setting */
+html[data-motion="reduced"]{scroll-behavior:auto}
+html[data-motion="reduced"] .lane-track,html[data-motion="reduced"] .home-page::before,html[data-motion="reduced"] .home-page::after,html[data-motion="reduced"] .reader-page::before,html[data-motion="reduced"] .traffic-lane,html[data-motion="reduced"] .hero,html[data-motion="reduced"] .toolbar,html[data-motion="reduced"] .image-card,html[data-motion="reduced"] .article-card,html[data-motion="reduced"] .reader-content,html[data-motion="reduced"] .reader-overline-top{animation:none!important}
+html[data-motion="reduced"] .flow-card,html[data-motion="reduced"] .flow-card::before,html[data-motion="reduced"] .flow-card blockquote,html[data-motion="reduced"] .reader-icon-btn{transition:none!important}
+
+@media(max-width:700px){
+  .reader-brand .brand-name{transform:translateY(2px)}
+  .reader-overline-top{top:82px;width:calc(100vw - 38px);font-size:12px}
+  .settings-card{padding:20px 16px;border-radius:20px}.settings-dialog{border-radius:20px}.setting-row{min-height:68px;gap:14px}.setting-row select{min-width:116px}.settings-head h2{font-size:24px}
+  html[data-text-size="large"] .reader-content blockquote{font-size:clamp(37px,10vw,48px)}
+  html[data-text-size="large"] .reader-content.is-long blockquote{font-size:clamp(30px,7.7vw,38px)}
+}

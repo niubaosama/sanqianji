@@ -1,0 +1,88 @@
+(() => {
+  const KEY = 'sanqian-settings-v1';
+  const LEGACY_THEME = 'sanqian-theme';
+  const defaults = {
+    theme: 'system',
+    textSize: 'standard',
+    readingFont: 'serif',
+    motion: 'standard',
+    typewriter: true,
+    typingSpeed: 'standard'
+  };
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) {}
+  if (!saved.theme) {
+    const legacy = localStorage.getItem(LEGACY_THEME);
+    if (legacy === 'light' || legacy === 'dark') saved.theme = legacy;
+  }
+  let state = { ...defaults, ...saved };
+  const media = matchMedia('(prefers-color-scheme: dark)');
+
+  function resolvedTheme() {
+    return state.theme === 'system' ? (media.matches ? 'dark' : 'light') : state.theme;
+  }
+  function persist() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (_) {}
+  }
+  function apply() {
+    const root = document.documentElement;
+    root.dataset.theme = resolvedTheme();
+    root.dataset.textSize = state.textSize;
+    root.dataset.readingFont = state.readingFont;
+    root.dataset.motion = state.motion;
+    localStorage.setItem(LEGACY_THEME, root.dataset.theme);
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = root.dataset.theme === 'dark' ? '#10131a' : '#f6f3ed';
+    syncControls();
+  }
+  function get() { return { ...state, resolvedTheme: resolvedTheme() }; }
+  function set(key, value) {
+    if (!(key in defaults)) return;
+    state[key] = value;
+    persist();
+    apply();
+    document.dispatchEvent(new CustomEvent('sanqian-settings-change', { detail: get() }));
+  }
+  function toggleTheme() {
+    set('theme', resolvedTheme() === 'dark' ? 'light' : 'dark');
+  }
+  function syncControls(root = document) {
+    root.querySelectorAll('[data-setting]').forEach(el => {
+      const key = el.dataset.setting;
+      if (!(key in state)) return;
+      if (el.type === 'checkbox') el.checked = Boolean(state[key]);
+      else el.value = String(state[key]);
+    });
+    root.querySelectorAll('[data-setting-value]').forEach(el => {
+      const key = el.dataset.settingValue;
+      if (key === 'textSize') el.textContent = ({ compact:'较小', standard:'标准', large:'较大' })[state.textSize] || '标准';
+    });
+  }
+  function bindDialog(dialog) {
+    if (!dialog || dialog.dataset.bound === '1') return;
+    dialog.dataset.bound = '1';
+    dialog.addEventListener('change', e => {
+      const el = e.target.closest('[data-setting]');
+      if (!el) return;
+      set(el.dataset.setting, el.type === 'checkbox' ? el.checked : el.value);
+    });
+    dialog.querySelectorAll('[data-settings-close]').forEach(btn => btn.addEventListener('click', () => dialog.close()));
+  }
+  function openDialog(id = 'settingsDialog') {
+    const dialog = document.getElementById(id);
+    if (!dialog) return;
+    bindDialog(dialog);
+    syncControls(dialog);
+    if (!dialog.open) dialog.showModal();
+  }
+
+  media.addEventListener?.('change', () => {
+    if (state.theme === 'system') {
+      apply();
+      document.dispatchEvent(new CustomEvent('sanqian-settings-change', { detail: get() }));
+    }
+  });
+
+  window.SANQIAN_SETTINGS = { get, set, apply, toggleTheme, openDialog, syncControls };
+  apply();
+})();

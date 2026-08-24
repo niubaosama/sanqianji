@@ -20,7 +20,7 @@ const SEED_IMAGE_SIZE = {
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const esc = (v = '') => String(v).replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
-const parseTags = v => String(v || '').split(/[,，]/).map(x => x.trim()).filter(Boolean).slice(0, 16);
+const parseTags = v => [...new Set(String(v || '').split(/[,，]/).map(x => x.trim()).filter(Boolean))].slice(0, 2);
 const formatDate = value => {
   if (!value) return '';
   const d = new Date(value);
@@ -39,16 +39,22 @@ let resizeTimer = null;
 function icons() {
   try { window.lucide?.createIcons?.(); } catch (e) { console.warn('Icon render skipped', e); }
 }
-function setTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  localStorage.setItem('sanqian-theme', theme);
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === 'dark' ? '#11110f' : '#f2f0eb';
+function syncThemeButton() {
+  const theme = document.documentElement.dataset.theme || 'light';
   const button = $('#themeToggle');
   if (button) button.innerHTML = `<i data-lucide="${theme === 'dark' ? 'sun' : 'moon'}"></i>`;
   icons();
 }
-function toggleTheme() { setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); }
+function setTheme(theme) {
+  if (window.SANQIAN_SETTINGS) window.SANQIAN_SETTINGS.set('theme', theme);
+  else document.documentElement.dataset.theme = theme;
+  syncThemeButton();
+}
+function toggleTheme() {
+  if (window.SANQIAN_SETTINGS) window.SANQIAN_SETTINGS.toggleTheme();
+  else setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  syncThemeButton();
+}
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -146,7 +152,7 @@ function cardWidth(q, idx) {
 }
 function quoteCard(q, idx) {
   const [name, color] = CATEGORY[q.category] || ['收录', '#8a8691'];
-  const source = q.source || '三千集';
+  const source = q.source || '叁仟雧';
   const likes = Number(q.likes || 0).toLocaleString('zh-CN');
   return `<a class="flow-card ${q.category === 'long' ? 'long' : ''}" href="./reader.html?type=quote&id=${encodeURIComponent(q.id)}" style="--card-width:${cardWidth(q, idx)}px;--kind:${color}">
     <div class="flow-card-top">
@@ -246,7 +252,7 @@ function renderImages() {
     const src = getImageSrc(item);
     const [width, height] = knownImageSize(item);
     return `<a class="image-card" href="${esc(src)}" data-pswp-width="${width}" data-pswp-height="${height}" data-caption="${esc(item.caption || '')}" data-source="${esc(item.source || '')}" target="_blank" rel="noopener">
-      <img src="${esc(src)}" alt="${esc(item.caption || '三千集图片')}" loading="lazy">
+      <img src="${esc(src)}" alt="${esc(item.caption || '叁仟雧图片')}" loading="lazy">
       <div class="image-card-overlay"><p>${esc(item.caption || '无题')}</p><small>${esc(item.source || '')}</small></div>
     </a>`;
   }).join('');
@@ -278,7 +284,15 @@ function renderArticles() {
   icons();
 }
 
+function syncCategoryFilters() {
+  const present = new Set(allQuotes().map(q => q.category));
+  $$('#quoteCategories [data-category]').forEach(btn => {
+    const cat = btn.dataset.category;
+    btn.classList.toggle('hidden', cat !== 'all' && !present.has(cat));
+  });
+}
 function refreshStats() {
+  syncCategoryFilters();
   $('#quoteStat').textContent = allQuotes().length;
   $('#imageStat').textContent = allImages().length;
   $('#articleStat').textContent = allArticles().length;
@@ -373,6 +387,8 @@ function bind() {
   });
   $('#shuffleButton').onclick = () => { state.seed = Date.now() + Math.floor(Math.random() * 10000); renderTraffic(); };
   $('#themeToggle').onclick = toggleTheme;
+  $('#settingsToggle').onclick = () => window.SANQIAN_SETTINGS?.openDialog();
+  document.addEventListener('sanqian-settings-change', () => { syncThemeButton(); if (state.view === 'quote') renderTraffic(); });
   $('#openComposer').onclick = openComposer;
   $('#closeComposer').onclick = () => $('#composer').close();
   $('#composerForm').addEventListener('change', e => { if (e.target.name === 'type') syncComposerType(); });
@@ -413,7 +429,8 @@ function bind() {
   state.local = await dbGetAll().catch(() => []);
   bind();
   refreshStats();
-  setTheme(document.documentElement.dataset.theme || 'light');
+  window.SANQIAN_SETTINGS?.apply();
+  syncThemeButton();
   setView('quote');
   icons();
 })();

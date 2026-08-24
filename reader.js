@@ -61,16 +61,22 @@ function toggleCurrentLike() {
 function icons() {
   try { window.lucide?.createIcons?.(); } catch (e) { console.warn('Icon render skipped', e); }
 }
-function setTheme(theme) {
-  document.documentElement.dataset.theme = theme;
-  localStorage.setItem('sanqian-theme', theme);
-  const meta = $('meta[name="theme-color"]');
-  if (meta) meta.content = theme === 'dark' ? '#0e0e0c' : '#ece9e2';
+function syncThemeButton() {
+  const theme = document.documentElement.dataset.theme || 'light';
   const button = $('#readerThemeToggle');
   if (button) button.innerHTML = `<i data-lucide="${theme === 'dark' ? 'sun' : 'moon'}"></i>`;
   icons();
 }
-function toggleTheme() { setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); }
+function setTheme(theme) {
+  if (window.SANQIAN_SETTINGS) window.SANQIAN_SETTINGS.set('theme', theme);
+  else document.documentElement.dataset.theme = theme;
+  syncThemeButton();
+}
+function toggleTheme() {
+  if (window.SANQIAN_SETTINGS) window.SANQIAN_SETTINGS.toggleTheme();
+  else setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  syncThemeButton();
+}
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -96,16 +102,28 @@ function stopTyping() {
   typingTimer = null;
   $('#readerTyping')?.classList.remove('is-typing');
 }
-function delayFor(ch) {
-  if (/[。！？!?]/.test(ch)) return 145;
-  if (/[，、；：,;:]/.test(ch)) return 66;
-  if (/\s/.test(ch)) return 10;
-  return 18 + Math.random() * 16;
+function typingOptions() {
+  const cfg = window.SANQIAN_SETTINGS?.get?.() || {};
+  const speed = { slow: 1.7, standard: 1, fast: .52 }[cfg.typingSpeed] || 1;
+  return { enabled: cfg.typewriter !== false, speed };
+}
+function delayFor(ch, speed = 1) {
+  let base = 24;
+  if (/[。！？!?]/.test(ch)) base = 150;
+  else if (/[，、；：,;:]/.test(ch)) base = 70;
+  else if (/\s/.test(ch)) base = 10;
+  else base = 20 + Math.random() * 13;
+  return Math.max(6, base * speed);
 }
 function typeQuote(text) {
   stopTyping();
   const el = $('#readerTyping');
   if (!el) return;
+  const options = typingOptions();
+  if (!options.enabled) {
+    el.textContent = text;
+    return;
+  }
   el.textContent = '';
   el.classList.add('is-typing');
   let i = 0;
@@ -114,13 +132,13 @@ function typeQuote(text) {
       el.classList.remove('is-typing');
       return;
     }
-    const batch = text.length > 220 && Math.random() > .58 ? 2 : 1;
+    const batch = text.length > 260 && Math.random() > .66 ? 2 : 1;
     el.append(document.createTextNode(text.slice(i, i + batch)));
     const last = text[Math.min(text.length - 1, i + batch - 1)];
     i += batch;
-    typingTimer = setTimeout(step, delayFor(last));
+    typingTimer = setTimeout(step, delayFor(last, options.speed));
   };
-  typingTimer = setTimeout(step, 130);
+  typingTimer = setTimeout(step, Math.max(50, 120 * options.speed));
 }
 function updateItemProgress() {
   $('#readerIndex').textContent = two(index + 1);
@@ -141,7 +159,7 @@ function fillQuote(q) {
   const card = $('#quoteReader');
   card.classList.remove('hidden');
   $('#readerCategory').textContent = CATEGORY[q.category]?.[0] || '收录';
-  $('#readerSource').textContent = q.source || '三千集';
+  $('#readerSource').textContent = q.source || '叁仟雧';
   $('#readerAuthor').textContent = q.author || '未署名';
   syncLikeButton(q);
   document.documentElement.style.setProperty('--reader-accent', CATEGORY[q.category]?.[1] || '#8f83d8');
@@ -164,7 +182,7 @@ function fillArticle(a) {
   $('#quoteReader').classList.add('hidden');
   const article = $('#articleReader');
   article.classList.remove('hidden');
-  $('#articleReaderSource').textContent = a.source || '三千集';
+  $('#articleReaderSource').textContent = a.source || '叁仟雧';
   $('#articleReaderTitle').textContent = a.title || '无题';
   $('#articleReaderSummary').textContent = a.summary || '';
   $('#articleReaderSummary').classList.toggle('hidden', !a.summary);
@@ -217,6 +235,14 @@ function bindReaderEvents() {
   $('#nextItem').onclick = next;
   $('#replayTyping').onclick = () => { if (type === 'quote' && items[index]) typeQuote(items[index].content || ''); };
   $('#readerThemeToggle').onclick = toggleTheme;
+  $('#readerSettingsToggle').onclick = () => window.SANQIAN_SETTINGS?.openDialog();
+  document.addEventListener('sanqian-settings-change', () => {
+    syncThemeButton();
+    if (type === 'quote' && items[index]) {
+      const cfg = window.SANQIAN_SETTINGS?.get?.() || {};
+      if (cfg.typewriter === false) { stopTyping(); $('#readerTyping').textContent = items[index].content || ''; }
+    }
+  });
   $('#readerLike').onclick = toggleCurrentLike;
   $('#progressTrack').onclick = e => {
     const r = e.currentTarget.getBoundingClientRect();
@@ -286,7 +312,8 @@ function bindReaderEvents() {
     const id = desiredId();
     const found = items.findIndex(item => String(item.id) === String(id));
     index = found >= 0 ? found : 0;
-    setTheme(document.documentElement.dataset.theme || 'light');
+    window.SANQIAN_SETTINGS?.apply();
+    syncThemeButton();
     renderInitial();
   } catch (err) {
     console.error(err);
