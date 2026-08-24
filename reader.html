@@ -27,9 +27,13 @@
       <div class="article-body" id="articleReaderBody"></div><div class="reader-tags article-reader-tags" id="articleReaderTags"></div>
     </article>
   </main>
-  <nav class="reader-dock" id="readerDock" aria-label="阅读控制"><button id="prevItem" aria-label="上一条"><i data-lucide="chevron-left"></i></button><div class="reader-progress-wrap"><div class="reader-progress-meta"><span id="readerIndex">01</span><span id="readerTotal">01</span></div><button class="reader-progress-track" id="progressTrack" aria-label="阅读进度"><i id="readerProgress"></i></button></div><button id="nextItem" aria-label="下一条"><i data-lucide="chevron-right"></i></button></nav>
+  <nav class="reader-dock" id="readerDock" aria-label="阅读控制">
+    <button class="dock-nav dock-prev" id="prevItem" type="button" aria-label="上一条"><i data-lucide="arrow-left"></i><span>上一条</span></button>
+    <div class="dock-center"><button class="dock-random" id="randomItem" type="button"><i data-lucide="shuffle"></i><span>随机</span></button><span class="dock-separator" aria-hidden="true">·</span><span class="dock-position" id="readerPosition">浏览位置 0%</span></div>
+    <button class="dock-nav dock-next" id="nextItem" type="button" aria-label="下一条"><span>下一条</span><i data-lucide="arrow-right"></i></button>
+  </nav>
   <div id="settingsMount"></div>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-  <script src="./shell.js"></script><script src="./settings.js"></script><script src="./content.js"></script><script src="./data-store.js"></script><script src="./reader.js"></script>
+  <script src="./shell.js"></script><script src="./settings.js"></script><script src="./keywords.js"></script><script src="./content.js"></script><script src="./data-store.js"></script><script src="./reader.js"></script>
 </body>
 </html>

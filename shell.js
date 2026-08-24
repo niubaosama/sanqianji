@@ -32,6 +32,7 @@
         <label class="setting-row"><span><b>动画</b><small>减少位移与氛围动画</small></span><select data-setting="motion"><option value="standard">标准</option><option value="reduced">减少</option></select></label>
         <label class="setting-row setting-switch"><span><b>打字机</b><small>进入句子时逐字显示</small></span><input type="checkbox" data-setting="typewriter"><i></i></label>
         <label class="setting-row"><span><b>打字速度</b><small>只影响打字机效果</small></span><select data-setting="typingSpeed"><option value="slow">慢</option><option value="standard">标准</option><option value="fast">快</option></select></label>
+        <label class="setting-row setting-switch"><span><b>编辑模式</b><small>显示编辑与删除操作</small></span><input type="checkbox" data-setting="editMode"><i></i></label>
       </div>
     </form>
   </dialog>`;

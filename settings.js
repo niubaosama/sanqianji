@@ -7,7 +7,8 @@
     readingFont: 'serif',
     motion: 'standard',
     typewriter: true,
-    typingSpeed: 'standard'
+    typingSpeed: 'standard',
+    editMode: false
   };
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem(KEY) || '{}') || {}; } catch (_) {}
@@ -30,6 +31,7 @@
     root.dataset.textSize = state.textSize;
     root.dataset.readingFont = state.readingFont;
     root.dataset.motion = state.motion;
+    root.dataset.editMode = state.editMode ? 'on' : 'off';
     localStorage.setItem(LEGACY_THEME, root.dataset.theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = root.dataset.theme === 'dark' ? '#10131a' : '#f6f3ed';

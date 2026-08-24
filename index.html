@@ -29,11 +29,7 @@
 
     <section class="quote-view" id="quoteView">
       <div class="toolbar">
-        <div class="filter-strip quote-source-filter" id="quoteCategories">
-          <button class="filter-chip active" data-kind="all"><span>全部</span><small id="filterAllCount">0</small></button>
-          <button class="filter-chip" data-kind="quote"><span>名言</span><small id="filterQuoteCount">0</small></button>
-          <button class="filter-chip" data-kind="network"><span>来自网络</span><small id="filterNetworkCount">0</small></button>
-        </div>
+        <div class="filter-strip quote-tag-filter" id="quoteTags" aria-label="句子标签"></div>
         <div class="toolbar-end"><span class="result-meta" id="quoteResultMeta">0 / 0</span><button class="quiet-btn" id="shuffleButton"><i data-lucide="shuffle"></i><span>换一批</span></button></div>
       </div>
       <section class="traffic-stage" id="trafficStage" aria-live="polite"></section>
@@ -54,7 +50,7 @@
     </section>
   </main>
 
-  <footer class="site-footer"><strong>叁仟雧</strong><span>v0.8</span></footer>
+  <footer class="site-footer"><strong>叁仟雧</strong><span>v0.9</span></footer>
 
   <dialog class="composer" id="composer">
     <form class="composer-card" id="composerForm">
@@ -82,6 +78,6 @@
 
   <div id="settingsMount"></div><div class="toast" id="toast"></div>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-  <script src="./shell.js"></script><script src="./settings.js"></script><script src="./content.js"></script><script src="./data-store.js"></script><script src="./app.js"></script><script type="module" src="./gallery.js"></script>
+  <script src="./shell.js"></script><script src="./settings.js"></script><script src="./keywords.js"></script><script src="./content.js"></script><script src="./data-store.js"></script><script src="./app.js"></script><script type="module" src="./gallery.js"></script>
 </body>
 </html>
