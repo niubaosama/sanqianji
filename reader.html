@@ -3,21 +3,27 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#f3f4f1" />
+  <meta name="theme-color" content="#f2f0eb" />
   <title>阅读 · 三千集</title>
   <script>
-    (()=>{const saved=localStorage.getItem('sanqian-theme');const dark=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=saved|| (dark?'dark':'light')})()
+    (() => {
+      const saved = localStorage.getItem('sanqian-theme');
+      const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = saved || (dark ? 'dark' : 'light');
+    })();
   </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="reader-page">
-  <div class="reader-ambient" aria-hidden="true"><i></i><i></i></div>
   <header class="reader-header">
-    <a class="reader-brand" href="./index.html"><span>三千</span><strong>三千集</strong></a>
+    <a class="reader-brand" href="./index.html" aria-label="返回三千集">
+      <span class="brand-mark">三千</span>
+      <strong>三千集</strong>
+    </a>
     <div class="reader-header-actions">
-      <button class="reader-icon-btn quote-only" id="replayTyping" type="button" title="重播打字" aria-label="重播打字"><i data-lucide="rotate-ccw">↺</i></button>
-      <button class="reader-icon-btn" id="readerThemeToggle" type="button" title="切换明暗模式" aria-label="切换明暗模式"><i data-lucide="moon">◐</i></button>
-      <a class="reader-icon-btn" href="./index.html" title="返回" aria-label="返回"><i data-lucide="x">×</i></a>
+      <button class="reader-icon-btn quote-only" id="replayTyping" type="button" title="重播打字" aria-label="重播打字"><i data-lucide="rotate-ccw"></i></button>
+      <button class="reader-icon-btn" id="readerThemeToggle" type="button" title="切换明暗模式" aria-label="切换明暗模式"><i data-lucide="moon"></i></button>
+      <a class="reader-icon-btn" href="./index.html" title="返回" aria-label="返回"><i data-lucide="x"></i></a>
     </div>
   </header>
 
@@ -25,17 +31,23 @@
     <div class="reader-loading" id="readerLoading">加载中</div>
 
     <article class="reader-content reader-quote hidden" id="quoteReader">
-      <div class="reader-kicker"><span id="readerCategory"></span><span>·</span><span id="readerSource"></span></div>
+      <div class="reader-overline">
+        <span id="readerCategory"></span>
+        <span id="readerSource"></span>
+      </div>
       <blockquote id="readerQuote"><span id="readerTyping"></span><span class="type-caret" id="typeCaret"></span></blockquote>
       <footer class="reader-meta">
-        <div><strong id="readerAuthor"></strong><div class="reader-tags" id="readerTags"></div></div>
-        <button class="reader-like" id="readerLike" type="button"><i data-lucide="heart">♡</i><b id="readerLikes">0</b></button>
+        <div class="reader-author-block">
+          <strong id="readerAuthor"></strong>
+          <div class="reader-tags" id="readerTags"></div>
+        </div>
+        <button class="reader-like" id="readerLike" type="button" aria-label="喜欢"><i data-lucide="heart"></i><b id="readerLikes">0</b></button>
       </footer>
     </article>
 
     <article class="article-reader hidden" id="articleReader">
       <header class="article-reader-head">
-        <div class="reader-kicker"><span>文章</span><span>·</span><span id="articleReaderSource"></span></div>
+        <div class="reader-overline"><span>文章</span><span id="articleReaderSource"></span></div>
         <h1 id="articleReaderTitle"></h1>
         <p id="articleReaderSummary"></p>
         <div class="article-byline"><strong id="articleReaderAuthor"></strong><span id="articleReaderDate"></span></div>
@@ -46,12 +58,12 @@
   </main>
 
   <nav class="reader-dock" id="readerDock" aria-label="阅读控制">
-    <button id="prevItem" aria-label="上一条"><i data-lucide="arrow-left">←</i></button>
+    <button id="prevItem" aria-label="上一条"><i data-lucide="chevron-left"></i></button>
     <div class="reader-progress-wrap">
       <div class="reader-progress-meta"><span id="readerIndex">01</span><span id="readerTotal">01</span></div>
       <button class="reader-progress-track" id="progressTrack" aria-label="阅读进度"><i id="readerProgress"></i></button>
     </div>
-    <button id="nextItem" aria-label="下一条"><i data-lucide="arrow-right">→</i></button>
+    <button id="nextItem" aria-label="下一条"><i data-lucide="chevron-right"></i></button>
   </nav>
 
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>

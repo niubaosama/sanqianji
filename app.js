@@ -2,15 +2,22 @@ const DATA = window.SANQIAN_DATA || { quotes: [], images: [], articles: [] };
 const DB_NAME = 'sanqianji-v02';
 const STORE = 'items';
 const CATEGORY = {
-  hot: ['热评', '#ef7458'],
-  god: ['神评', '#8a79da'],
-  famous: ['名言', '#4d9a72'],
-  insight: ['见解', '#4d7fd1'],
-  tucao: ['吐槽', '#c98d37'],
-  long: ['长段', '#707670']
+  hot: ['热评', '#9c6b58'],
+  god: ['神评', '#786b92'],
+  famous: ['名言', '#607b68'],
+  insight: ['见解', '#65798b'],
+  tucao: ['吐槽', '#9a7a50'],
+  long: ['长段', '#77746d']
+};
+const SEED_IMAGE_SIZE = {
+  'img-seed-1': [900, 1120],
+  'img-seed-2': [900, 680],
+  'img-seed-3': [900, 1250],
+  'img-seed-4': [900, 1040],
+  'img-seed-5': [900, 900]
 };
 
-const $ = s => document.querySelector(s);
+const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const esc = (v = '') => String(v).replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
 const parseTags = v => String(v || '').split(/[,，]/).map(x => x.trim()).filter(Boolean).slice(0, 16);
@@ -22,20 +29,12 @@ const formatDate = value => {
 };
 
 const state = {
-  view: 'quote',
-  category: 'all',
-  imageTag: '全部',
-  search: '',
-  quotes: [...(DATA.quotes || [])],
-  images: [...(DATA.images || [])],
-  articles: [...(DATA.articles || [])],
-  local: [],
-  seed: Date.now(),
-  objectUrls: new Map(),
-  imageLimit: 36,
-  articleLimit: 24
+  view: 'quote', category: 'all', imageTag: '全部', search: '',
+  quotes: [...(DATA.quotes || [])], images: [...(DATA.images || [])], articles: [...(DATA.articles || [])],
+  local: [], seed: Date.now(), objectUrls: new Map(), imageLimit: 36, articleLimit: 24
 };
 let toastTimer = null;
+let resizeTimer = null;
 
 function icons() {
   try { window.lucide?.createIcons?.(); } catch (e) { console.warn('Icon render skipped', e); }
@@ -44,9 +43,9 @@ function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   localStorage.setItem('sanqian-theme', theme);
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = theme === 'dark' ? '#0f1110' : '#f5f6f3';
+  if (meta) meta.content = theme === 'dark' ? '#11110f' : '#f2f0eb';
   const button = $('#themeToggle');
-  if (button) button.innerHTML = `<i data-lucide="${theme === 'dark' ? 'sun' : 'moon'}">${theme === 'dark' ? '☀' : '◐'}</i>`;
+  if (button) button.innerHTML = `<i data-lucide="${theme === 'dark' ? 'sun' : 'moon'}"></i>`;
   icons();
 }
 function toggleTheme() { setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'); }
@@ -90,7 +89,7 @@ function showToast(text) {
   t.textContent = text;
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 1700);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
 }
 function seededRandom(seed) {
   let s = Math.abs(Number(seed) || 1) % 2147483647;
@@ -134,34 +133,66 @@ function filteredArticles() {
 }
 
 function quoteWindowSize() {
-  if (innerWidth < 640) return 24;
-  if (innerWidth < 1000) return 36;
-  return 54;
+  if (innerWidth < 640) return 22;
+  if (innerWidth < 1000) return 34;
+  return 48;
 }
 function cardWidth(q, idx) {
-  const n = (q.content || '').length;
-  if (innerWidth < 640) return n > 80 ? 340 : 300 + (idx % 3) * 14;
-  if (n > 120) return 470;
-  if (n > 65) return 420 + (idx % 2) * 18;
-  return 340 + (idx % 4) * 20;
+  const n = String(q.content || '').length;
+  if (innerWidth < 640) return n > 90 ? 326 : 286 + (idx % 3) * 14;
+  if (n > 150) return 490;
+  if (n > 75) return 420 + (idx % 2) * 18;
+  return 330 + (idx % 4) * 22;
 }
 function quoteCard(q, idx) {
-  const [name, color] = CATEGORY[q.category] || ['收录', '#707670'];
+  const [name, color] = CATEGORY[q.category] || ['收录', '#77746d'];
+  const source = q.source || '三千集';
   return `<a class="flow-card ${q.category === 'long' ? 'long' : ''}" href="./reader.html?type=quote&id=${encodeURIComponent(q.id)}" style="--card-width:${cardWidth(q, idx)}px;--kind:${color}">
     <div class="flow-card-top">
-      <span class="flow-kind"><i></i>${esc(name)} · ${esc(q.source || '三千集')}</span>
-      <span class="flow-likes">${Number(q.likes || 0).toLocaleString('zh-CN')}</span>
+      <span class="flow-kind"><i></i>${esc(name)} · ${esc(source)}</span>
+      <span class="flow-index">${String((idx % 99) + 1).padStart(2, '0')}</span>
     </div>
     <blockquote>${esc(q.content)}</blockquote>
-    <div class="flow-card-bottom"><strong>${esc(q.author || '未署名')}</strong><span class="flow-open">↗</span></div>
+    <div class="flow-card-bottom"><strong>${esc(q.author || '未署名')}</strong><span class="flow-open"><i data-lucide="arrow-up-right"></i></span></div>
   </a>`;
 }
 function laneCount(count) {
-  if (count <= 1) return 1;
-  if (count < 7) return 2;
+  if (count <= 3) return 1;
+  if (count < 8) return 2;
   if (innerWidth < 640) return 3;
   if (innerWidth < 1000) return 4;
   return 5;
+}
+function setupTrafficMotion() {
+  $$('.traffic-lane').forEach((lane, laneIndex) => {
+    const track = $('.lane-track', lane);
+    const set = $('.lane-set', lane);
+    if (!track || !set) return;
+    $$('.lane-set[aria-hidden="true"]', track).forEach(el => el.remove());
+    lane.classList.remove('is-moving', 'is-static');
+    track.style.removeProperty('--distance');
+    track.style.removeProperty('--duration');
+    track.getBoundingClientRect();
+
+    const available = lane.clientWidth;
+    const contentWidth = set.scrollWidth;
+    if (contentWidth <= available - 8) {
+      lane.classList.add('is-static');
+      return;
+    }
+
+    const clone = set.cloneNode(true);
+    clone.setAttribute('aria-hidden', 'true');
+    clone.querySelectorAll('a').forEach(a => a.setAttribute('tabindex', '-1'));
+    track.appendChild(clone);
+    const distance = contentWidth;
+    const pxPerSecond = innerWidth < 700 ? 22 : 28;
+    const duration = Math.max(34, Math.min(88, distance / pxPerSecond));
+    track.style.setProperty('--distance', `${distance}px`);
+    track.style.setProperty('--duration', `${duration + (laneIndex % 3) * 4}s`);
+    lane.classList.add('is-moving');
+  });
+  icons();
 }
 function renderTraffic() {
   const root = $('#trafficStage');
@@ -180,10 +211,10 @@ function renderTraffic() {
   windowItems.forEach((q, i) => lanes[i % count].push(q));
   root.innerHTML = lanes.map((lane, laneIndex) => {
     const direction = ((state.seed + laneIndex * 13) % 2 === 0) ? 'left' : 'right';
-    const duration = 54 + ((state.seed + laneIndex * 17) % 27);
     const cards = lane.map((q, i) => quoteCard(q, laneIndex * 20 + i)).join('');
-    return `<div class="traffic-lane" data-direction="${direction}"><div class="lane-track" style="--duration:${duration}s"><div class="lane-set">${cards}</div><div class="lane-set" aria-hidden="true">${cards}</div></div></div>`;
+    return `<div class="traffic-lane" data-direction="${direction}"><div class="lane-track"><div class="lane-set">${cards}</div></div></div>`;
   }).join('');
+  requestAnimationFrame(() => requestAnimationFrame(setupTrafficMotion));
 }
 
 function renderImageTags() {
@@ -197,30 +228,36 @@ function renderImageTags() {
     renderImages();
   });
 }
+function knownImageSize(item) {
+  if (item.width && item.height) return [Number(item.width), Number(item.height)];
+  return SEED_IMAGE_SIZE[item.id] || [1600, 1200];
+}
 function renderImages() {
   renderImageTags();
   const items = filteredImages();
   const shown = items.slice(0, state.imageLimit);
   $('#imageEmpty').classList.toggle('hidden', items.length > 0);
   $('#imageMoreWrap').classList.toggle('hidden', shown.length >= items.length);
-  $('#imageGrid').innerHTML = shown.map(item => `<article class="image-card" data-id="${esc(item.id)}">
-    <img src="${esc(getImageSrc(item))}" alt="${esc(item.caption || '三千集图片')}" loading="lazy">
-    <div class="image-card-overlay"><p>${esc(item.caption || '无题')}</p><small>${esc(item.source || '')}</small></div>
-  </article>`).join('');
-  $$('.image-card', $('#imageGrid')).forEach(card => card.onclick = () => openLightbox(shown.find(i => String(i.id) === String(card.dataset.id))));
-}
-function openLightbox(item) {
-  if (!item) return;
-  $('#lightboxImage').src = getImageSrc(item);
-  $('#lightboxCaption').textContent = item.caption || '无题';
-  $('#lightboxSource').textContent = item.source || '';
-  $('#lightboxTags').innerHTML = (item.tags || []).map(t => `<span># ${esc(t)}</span>`).join('');
-  $('#lightbox').showModal();
-  icons();
+  $('#imageGrid').innerHTML = shown.map(item => {
+    const src = getImageSrc(item);
+    const [width, height] = knownImageSize(item);
+    return `<a class="image-card" href="${esc(src)}" data-pswp-width="${width}" data-pswp-height="${height}" data-caption="${esc(item.caption || '')}" data-source="${esc(item.source || '')}" target="_blank" rel="noopener">
+      <img src="${esc(src)}" alt="${esc(item.caption || '三千集图片')}" loading="lazy">
+      <div class="image-card-overlay"><p>${esc(item.caption || '无题')}</p><small>${esc(item.source || '')}</small></div>
+    </a>`;
+  }).join('');
+  $$('.image-card img', $('#imageGrid')).forEach(img => {
+    img.addEventListener('load', () => {
+      const anchor = img.closest('.image-card');
+      if (!anchor || !img.naturalWidth || !img.naturalHeight) return;
+      anchor.dataset.pswpWidth = img.naturalWidth;
+      anchor.dataset.pswpHeight = img.naturalHeight;
+    }, { once: true });
+  });
 }
 
 function articleExcerpt(item) {
-  return item.summary || String(item.body || '').replace(/\s+/g, ' ').slice(0, 120);
+  return item.summary || String(item.body || '').replace(/\s+/g, ' ').slice(0, 130);
 }
 function renderArticles() {
   const items = filteredArticles();
@@ -232,8 +269,9 @@ function renderArticles() {
     <span class="article-no">${String(i + 1).padStart(2, '0')}</span>
     <div><h3>${esc(item.title || '无题')}</h3><p>${esc(articleExcerpt(item))}</p></div>
     <div class="article-meta"><strong>${esc(item.author || '未署名')}</strong><span>${esc(item.source || '')}</span><span>${esc(formatDate(item.createdAt))}</span></div>
-    <span class="article-arrow">↗</span>
+    <span class="article-arrow"><i data-lucide="arrow-up-right"></i></span>
   </a>`).join('');
+  icons();
 }
 
 function refreshStats() {
@@ -268,6 +306,23 @@ function openComposer() {
   $('#composer').showModal();
   icons();
 }
+async function readImageSize(file) {
+  try {
+    if ('createImageBitmap' in window) {
+      const bitmap = await createImageBitmap(file);
+      const size = { width: bitmap.width, height: bitmap.height };
+      bitmap.close();
+      return size;
+    }
+  } catch (_) {}
+  return new Promise(resolve => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { resolve({ width: img.naturalWidth || 1600, height: img.naturalHeight || 1200 }); URL.revokeObjectURL(url); };
+    img.onerror = () => { resolve({ width: 1600, height: 1200 }); URL.revokeObjectURL(url); };
+    img.src = url;
+  });
+}
 async function saveItem(event) {
   event.preventDefault();
   const fd = new FormData(event.currentTarget);
@@ -278,54 +333,24 @@ async function saveItem(event) {
   if (type === 'quote') {
     const content = String(fd.get('content') || '').trim();
     if (!content) return showToast('请输入内容');
-    item = {
-      id: `q-${Date.now()}`,
-      type: 'quote',
-      content,
-      author: String(fd.get('author') || '').trim() || '未署名',
-      source: String(fd.get('quoteSource') || '').trim(),
-      category: fd.get('category') || 'insight',
-      likes: 0,
-      tags: parseTags(fd.get('tags')),
-      createdAt: now
-    };
+    item = { id: `local-q-${Date.now()}`, type, content, author: String(fd.get('author') || '').trim() || '未署名', source: String(fd.get('quoteSource') || '').trim(), category: fd.get('category') || 'insight', tags: parseTags(fd.get('tags')), likes: 0, createdAt: now };
   } else if (type === 'image') {
     const file = $('#imageInput').files?.[0];
-    if (!file || !file.type.startsWith('image/')) return showToast('请选择图片');
-    item = {
-      id: `img-${Date.now()}`,
-      type: 'image',
-      imageBlob: file,
-      caption: String(fd.get('caption') || '').trim(),
-      source: String(fd.get('imageSource') || '').trim(),
-      tags: parseTags(fd.get('tags')),
-      createdAt: now
-    };
+    if (!file) return showToast('请选择图片');
+    const size = await readImageSize(file);
+    item = { id: `local-i-${Date.now()}`, type, imageBlob: file, width: size.width, height: size.height, caption: String(fd.get('caption') || '').trim(), source: String(fd.get('imageSource') || '').trim(), tags: parseTags(fd.get('tags')), createdAt: now };
   } else {
     const title = String(fd.get('articleTitle') || '').trim();
     const body = String(fd.get('articleBody') || '').trim();
-    if (!title) return showToast('请输入标题');
-    if (!body) return showToast('请输入正文');
-    item = {
-      id: `article-${Date.now()}`,
-      type: 'article',
-      title,
-      summary: String(fd.get('articleSummary') || '').trim(),
-      body,
-      author: String(fd.get('articleAuthor') || '').trim() || '未署名',
-      source: String(fd.get('articleSource') || '').trim(),
-      tags: parseTags(fd.get('tags')),
-      createdAt: now
-    };
+    if (!title || !body) return showToast('请输入标题和正文');
+    item = { id: `local-a-${Date.now()}`, type, title, summary: String(fd.get('articleSummary') || '').trim(), body, author: String(fd.get('articleAuthor') || '').trim() || '未署名', source: String(fd.get('articleSource') || '').trim(), tags: parseTags(fd.get('tags')), createdAt: now };
   }
 
   try {
     await dbPut(item);
-    state.local.push(item);
+    state.local = [item, ...state.local.filter(x => x.id !== item.id)];
     $('#composer').close();
     refreshStats();
-    state.imageLimit = 36;
-    state.articleLimit = 24;
     setView(type);
     showToast('已保存');
   } catch (err) {
@@ -334,63 +359,57 @@ async function saveItem(event) {
   }
 }
 
-$$('.view-btn').forEach(btn => btn.onclick = () => setView(btn.dataset.view));
-$$('[data-category]').forEach(btn => btn.onclick = () => {
-  state.category = btn.dataset.category;
-  $$('[data-category]').forEach(x => x.classList.toggle('active', x === btn));
-  state.seed = Date.now();
-  renderTraffic();
-});
-$('#shuffleButton').onclick = () => { state.seed = Date.now() + Math.floor(Math.random() * 99999); renderTraffic(); };
-$('#themeToggle').onclick = toggleTheme;
-$('#searchToggle').onclick = () => {
-  const panel = $('#searchPanel');
-  const open = !panel.classList.contains('open');
-  panel.classList.toggle('open', open);
-  panel.setAttribute('aria-hidden', String(!open));
-  if (open) setTimeout(() => $('#searchInput').focus(), 50);
-};
-$('#clearSearch').onclick = () => {
-  $('#searchInput').value = '';
-  state.search = '';
-  if (state.view === 'quote') renderTraffic();
-  if (state.view === 'image') renderImages();
-  if (state.view === 'article') renderArticles();
-};
-$('#searchInput').oninput = e => {
-  state.search = e.target.value;
-  state.imageLimit = 36;
-  state.articleLimit = 24;
-  if (state.view === 'quote') renderTraffic();
-  if (state.view === 'image') renderImages();
-  if (state.view === 'article') renderArticles();
-};
-$('#openComposer').onclick = openComposer;
-$('#closeComposer').onclick = () => $('#composer').close();
-$('#composerForm').onchange = e => { if (e.target.name === 'type') syncComposerType(); };
-$('#composerForm').onsubmit = saveItem;
-$('#imageInput').onchange = e => {
-  const file = e.target.files?.[0];
-  if (!file) return;
-  const url = URL.createObjectURL(file);
-  $('#imagePreview').src = url;
-  $('#imagePreview').classList.remove('hidden');
-  $('#uploadPlaceholder').classList.add('hidden');
-};
-$('#closeLightbox').onclick = () => $('#lightbox').close();
-$('#imageMore').onclick = () => { state.imageLimit += 36; renderImages(); };
-$('#articleMore').onclick = () => { state.articleLimit += 24; renderArticles(); };
-window.addEventListener('scroll', () => $('#topbar').classList.toggle('scrolled', scrollY > 6), { passive: true });
-let resizeTimer;
-window.addEventListener('resize', () => {
-  clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => { if (state.view === 'quote') renderTraffic(); }, 160);
-});
+function bind() {
+  $$('.view-btn').forEach(btn => btn.onclick = () => setView(btn.dataset.view));
+  $$('#quoteCategories [data-category]').forEach(btn => btn.onclick = () => {
+    state.category = btn.dataset.category;
+    $$('#quoteCategories [data-category]').forEach(x => x.classList.toggle('active', x === btn));
+    state.seed = Date.now();
+    renderTraffic();
+  });
+  $('#shuffleButton').onclick = () => { state.seed = Date.now() + Math.floor(Math.random() * 10000); renderTraffic(); };
+  $('#themeToggle').onclick = toggleTheme;
+  $('#openComposer').onclick = openComposer;
+  $('#closeComposer').onclick = () => $('#composer').close();
+  $('#composerForm').addEventListener('change', e => { if (e.target.name === 'type') syncComposerType(); });
+  $('#composerForm').addEventListener('submit', saveItem);
+  $('#imageInput').addEventListener('change', e => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const preview = $('#imagePreview');
+    preview.src = URL.createObjectURL(file);
+    preview.classList.remove('hidden');
+    $('#uploadPlaceholder').classList.add('hidden');
+  });
+  $('#searchToggle').onclick = () => {
+    const panel = $('#searchPanel');
+    const open = !panel.classList.contains('open');
+    panel.classList.toggle('open', open);
+    panel.setAttribute('aria-hidden', String(!open));
+    if (open) setTimeout(() => $('#searchInput').focus(), 80);
+  };
+  $('#clearSearch').onclick = () => { $('#searchInput').value = ''; state.search = ''; setView(state.view); };
+  $('#searchInput').addEventListener('input', e => { state.search = e.target.value; setView(state.view); });
+  $('#imageMore').onclick = () => { state.imageLimit += 36; renderImages(); };
+  $('#articleMore').onclick = () => { state.articleLimit += 24; renderArticles(); };
+  window.addEventListener('scroll', () => $('#topbar').classList.toggle('scrolled', scrollY > 8), { passive: true });
+  window.addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => { if (state.view === 'quote') renderTraffic(); }, 180);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') {
+      $('#searchPanel').classList.remove('open');
+      if ($('#composer').open) $('#composer').close();
+    }
+  });
+}
 
 (async function init() {
-  try { state.local = await dbGetAll(); } catch (err) { console.warn('Local storage unavailable', err); }
+  state.local = await dbGetAll().catch(() => []);
+  bind();
   refreshStats();
   setTheme(document.documentElement.dataset.theme || 'light');
-  renderTraffic();
+  setView('quote');
   icons();
 })();

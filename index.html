@@ -3,18 +3,23 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#f5f6f3" />
+  <meta name="theme-color" content="#f2f0eb" />
   <title>三千集</title>
   <meta name="description" content="三千集：句子、图片与文章。" />
   <script>
-    (()=>{const saved=localStorage.getItem('sanqian-theme');const dark=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=saved|| (dark?'dark':'light')})()
+    (() => {
+      const saved = localStorage.getItem('sanqian-theme');
+      const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = saved || (dark ? 'dark' : 'light');
+    })();
   </script>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="home-page">
   <header class="topbar" id="topbar">
     <a class="brand" href="./index.html" aria-label="三千集首页">
-      <span class="brand-symbol">三千</span>
+      <span class="brand-mark">三千</span>
       <span class="brand-name">三千集</span>
     </a>
 
@@ -25,31 +30,30 @@
     </nav>
 
     <div class="top-actions">
-      <button class="icon-btn" id="searchToggle" aria-label="搜索" title="搜索"><i data-lucide="search">⌕</i></button>
-      <button class="icon-btn" id="themeToggle" aria-label="切换明暗模式" title="切换明暗模式"><i data-lucide="moon">◐</i></button>
-      <button class="add-btn" id="openComposer"><i data-lucide="plus">＋</i><span>收录</span></button>
+      <button class="icon-btn" id="searchToggle" aria-label="搜索" title="搜索"><i data-lucide="search"></i></button>
+      <button class="icon-btn" id="themeToggle" aria-label="切换明暗模式" title="切换明暗模式"><i data-lucide="moon"></i></button>
+      <button class="add-btn" id="openComposer"><i data-lucide="plus"></i><span>收录</span></button>
     </div>
   </header>
 
   <aside class="search-panel" id="searchPanel" aria-hidden="true">
     <div class="search-panel-inner">
-      <i data-lucide="search">⌕</i>
+      <i data-lucide="search"></i>
       <input id="searchInput" type="search" placeholder="搜索内容、作者、来源或标签" autocomplete="off" />
       <button id="clearSearch" type="button">清除</button>
     </div>
   </aside>
 
   <main>
-    <section class="hero">
-      <div class="hero-main">
-        <p class="hero-label">SANQIANJI</p>
-        <h1>三千集</h1>
-        <p class="hero-sub">句子、图片与文章。</p>
+    <section class="hero" aria-labelledby="siteTitle">
+      <div class="hero-copy">
+        <h1 id="siteTitle">三千集</h1>
+        <p>句子、图片与文章</p>
       </div>
-      <div class="hero-meta" aria-label="内容统计">
-        <span><strong id="quoteStat">71</strong>句子</span>
-        <span><strong id="imageStat">5</strong>图片</span>
-        <span><strong id="articleStat">0</strong>文章</span>
+      <div class="hero-stats" aria-label="内容统计">
+        <span><b id="quoteStat">71</b><small>句子</small></span>
+        <span><b id="imageStat">5</b><small>图片</small></span>
+        <span><b id="articleStat">0</b><small>文章</small></span>
       </div>
     </section>
 
@@ -66,7 +70,7 @@
         </div>
         <div class="toolbar-end">
           <span class="result-meta" id="quoteResultMeta">0 / 0</span>
-          <button class="quiet-btn" id="shuffleButton"><i data-lucide="shuffle">↝</i><span>换一批</span></button>
+          <button class="quiet-btn" id="shuffleButton"><i data-lucide="shuffle"></i><span>换一批</span></button>
         </div>
       </div>
       <section class="traffic-stage" id="trafficStage" aria-live="polite"></section>
@@ -77,7 +81,7 @@
         <div><span class="section-index">02</span><h2>图片</h2></div>
         <div class="filter-strip image-filter-strip" id="imageTags"></div>
       </div>
-      <div class="image-grid" id="imageGrid"></div>
+      <div class="image-grid pswp-gallery" id="imageGrid"></div>
       <div class="section-more hidden" id="imageMoreWrap"><button class="load-more" id="imageMore">加载更多</button></div>
       <div class="empty-state hidden" id="imageEmpty">暂无内容</div>
     </section>
@@ -95,14 +99,14 @@
 
   <footer class="site-footer">
     <strong>三千集</strong>
-    <span>v0.4</span>
+    <span>v0.5</span>
   </footer>
 
   <dialog class="composer" id="composer">
     <form class="composer-card" id="composerForm">
       <header class="composer-head">
         <div><span class="dialog-kicker">新收录</span><h2>添加内容</h2></div>
-        <button class="close-btn" id="closeComposer" type="button" aria-label="关闭"><i data-lucide="x">×</i></button>
+        <button class="close-btn" id="closeComposer" type="button" aria-label="关闭"><i data-lucide="x"></i></button>
       </header>
 
       <div class="segmented">
@@ -123,7 +127,7 @@
       <div id="imageFields" class="form-stack hidden">
         <label class="upload-zone">
           <input id="imageInput" type="file" accept="image/*" />
-          <div id="uploadPlaceholder"><i data-lucide="image-plus">＋</i><span>选择图片</span><small>JPG · PNG · WEBP · GIF</small></div>
+          <div id="uploadPlaceholder"><i data-lucide="image-plus"></i><span>选择图片</span><small>JPG · PNG · WEBP · GIF</small></div>
           <img id="imagePreview" class="hidden" alt="图片预览" />
         </label>
         <label class="field"><span>说明</span><textarea name="caption" rows="3" placeholder="可选"></textarea></label>
@@ -145,17 +149,11 @@
     </form>
   </dialog>
 
-  <dialog class="lightbox" id="lightbox">
-    <div class="lightbox-shell">
-      <button class="lightbox-close" id="closeLightbox" aria-label="关闭"><i data-lucide="x">×</i></button>
-      <figure><img id="lightboxImage" alt="三千集图片" /></figure>
-      <div class="lightbox-meta"><p id="lightboxCaption"></p><small id="lightboxSource"></small><div id="lightboxTags"></div></div>
-    </div>
-  </dialog>
-
   <div class="toast" id="toast"></div>
+
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
   <script src="./content.js"></script>
   <script src="./app.js"></script>
+  <script type="module" src="./gallery.js"></script>
 </body>
 </html>
