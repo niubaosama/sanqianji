@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#f2efe8" />
+  <title>三千集 · 私人收录</title>
+  <meta name="description" content="三千集：收录句子、片段与图片的私人收藏项目。" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="noise" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#" aria-label="三千集首页">
+      <span class="brand-mark">三千</span>
+      <span class="brand-text">三千集</span>
+    </a>
+
+    <div class="header-actions">
+      <button class="icon-button" id="searchButton" aria-label="搜索" title="搜索">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.15A7.5 7.5 0 1 1 4 11.5a7.5 7.5 0 0 1 15 0Z"/></svg>
+      </button>
+      <button class="collect-button" id="openComposer">＋ 收录</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro-shell">
+      <div class="eyebrow">SANQIAN ARCHIVE · V0.1</div>
+      <div class="intro-grid">
+        <div>
+          <h1>把喜欢的东西，<br><em>慢慢收进来。</em></h1>
+        </div>
+        <div class="intro-note">
+          <p>句子、段落、截图、照片、画面。</p>
+          <p>不追求完整解释，只保存那些值得再看一眼的东西。</p>
+        </div>
+      </div>
+
+      <div class="library-bar">
+        <div class="view-tabs" role="tablist" aria-label="内容类型">
+          <button class="view-tab active" data-view="quote" role="tab" aria-selected="true">
+            <span>句子</span><sup id="quoteCount">0</sup>
+          </button>
+          <button class="view-tab" data-view="image" role="tab" aria-selected="false">
+            <span>图片</span><sup id="imageCount">0</sup>
+          </button>
+        </div>
+
+        <div class="library-tools">
+          <label class="search-box" id="searchBox">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21 21-4.35-4.35m2.35-5.15A7.5 7.5 0 1 1 4 11.5a7.5 7.5 0 0 1 15 0Z"/></svg>
+            <input id="searchInput" type="search" placeholder="搜索内容 / 标签 / 来源" autocomplete="off" />
+            <kbd>⌘ K</kbd>
+          </label>
+          <select id="sortSelect" aria-label="排序方式">
+            <option value="newest">最近收录</option>
+            <option value="oldest">最早收录</option>
+            <option value="random">随机翻看</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="tag-row" id="tagRow" aria-label="标签筛选"></div>
+    </section>
+
+    <section class="content-shell">
+      <div id="quoteView" class="quote-grid" aria-live="polite"></div>
+      <div id="imageView" class="image-flow hidden" aria-live="polite"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <span>∅</span>
+        <h2>这里暂时没有内容</h2>
+        <p>换个关键词，或者收录一条新的。</p>
+        <button id="emptyCollect">开始收录</button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div><strong>三千集</strong><span>三千弱水，取我所爱。</span></div>
+    <div class="footer-meta"><span>LOCAL-FIRST</span><span>V0.1</span></div>
+  </footer>
+
+  <dialog class="composer" id="composer">
+    <form method="dialog" class="composer-card" id="composerForm">
+      <div class="composer-head">
+        <div>
+          <span class="micro">NEW ARCHIVE</span>
+          <h2>收录一件东西</h2>
+        </div>
+        <button value="cancel" class="close-button" aria-label="关闭">×</button>
+      </div>
+
+      <div class="type-switch" role="radiogroup" aria-label="收录类型">
+        <label><input type="radio" name="type" value="quote" checked><span>句子</span></label>
+        <label><input type="radio" name="type" value="image"><span>图片</span></label>
+      </div>
+
+      <div id="quoteFields" class="form-fields">
+        <label class="field field-large">
+          <span>内容 *</span>
+          <textarea name="content" id="contentInput" rows="6" placeholder="写下想保存的句子、段落或一小段内容……"></textarea>
+        </label>
+        <div class="field-row">
+          <label class="field"><span>作者 / 说话的人</span><input name="author" placeholder="可留空" /></label>
+          <label class="field"><span>来源</span><input name="quoteSource" placeholder="书、电影、文章、评论区……" /></label>
+        </div>
+      </div>
+
+      <div id="imageFields" class="form-fields hidden">
+        <label class="upload-zone" id="uploadZone">
+          <input type="file" id="imageInput" name="image" accept="image/*" />
+          <div id="uploadPlaceholder">
+            <span class="upload-plus">＋</span>
+            <strong>选择一张图片</strong>
+            <small>JPG / PNG / WEBP / GIF</small>
+          </div>
+          <img id="imagePreview" class="hidden" alt="上传预览" />
+        </label>
+        <label class="field">
+          <span>图片旁注</span>
+          <textarea name="caption" rows="3" placeholder="为什么想收下这张图？也可以留空。"></textarea>
+        </label>
+        <label class="field"><span>来源</span><input name="imageSource" placeholder="网站、作者、地点……" /></label>
+      </div>
+
+      <label class="field">
+        <span>标签</span>
+        <input name="tags" placeholder="用逗号分隔，例如：阅读, 设计, 秋天" />
+      </label>
+
+      <div class="composer-foot">
+        <p>v0.1 默认只保存在当前浏览器里，不会上传到服务器。</p>
+        <button type="submit" class="primary-action" id="saveButton">保存到三千集</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog class="reader" id="reader">
+    <div class="reader-shell">
+      <button class="reader-close" id="readerClose" aria-label="关闭">×</button>
+      <div class="reader-count" id="readerCount"></div>
+      <article id="readerContent"></article>
+      <div class="reader-nav">
+        <button id="readerPrev">← 上一条</button>
+        <button id="readerNext">下一条 →</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
