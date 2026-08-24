@@ -6,90 +6,30 @@
   <meta name="theme-color" content="#f2f0eb" />
   <title>阅读 · 叁仟雧</title>
   <script>
-    (() => {
-      let setting = 'system';
-      try { setting = JSON.parse(localStorage.getItem('sanqian-settings-v1') || '{}').theme || localStorage.getItem('sanqian-theme') || 'system'; } catch (_) {}
-      const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.dataset.theme = setting === 'system' ? (dark ? 'dark' : 'light') : setting;
-    })();
+    (()=>{let s='system';try{s=JSON.parse(localStorage.getItem('sanqian-settings-v1')||'{}').theme||localStorage.getItem('sanqian-theme')||'system'}catch(_){}const d=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=s==='system'?(d?'dark':'light'):s})();
   </script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body class="reader-page">
-  <header class="reader-header">
-    <a class="brand reader-brand" href="./index.html" aria-label="返回叁仟雧">
-      <span class="brand-mark">叁仟</span>
-      <span class="brand-name">叁仟雧</span>
-    </a>
-    <div class="reader-header-actions">
-      <button class="reader-icon-btn quote-only" id="replayTyping" type="button" title="重播打字" aria-label="重播打字"><i data-lucide="rotate-ccw"></i></button>
-      <button class="reader-icon-btn" id="readerThemeToggle" type="button" title="切换明暗模式" aria-label="切换明暗模式"><i data-lucide="moon"></i></button>
-      <button class="reader-icon-btn" id="readerSettingsToggle" type="button" title="设置" aria-label="设置"><i data-lucide="settings-2"></i></button>
-      <a class="reader-icon-btn" href="./index.html" title="返回" aria-label="返回"><i data-lucide="x"></i></a>
-    </div>
-  </header>
-
+<body class="reader-page" data-active-view="quote">
+  <div id="topbarMount"></div>
   <main class="reader-stage">
     <div class="reader-loading" id="readerLoading">加载中</div>
-
-    <div class="reader-overline reader-overline-top quote-only hidden" id="quoteOverline">
-      <span id="readerCategory"></span>
-      <span id="readerSource"></span>
-    </div>
-
+    <div class="reader-overline reader-overline-top quote-only hidden" id="quoteOverline"><span id="readerCategory"></span><span id="readerSource"></span><button class="reader-replay" id="replayTyping" type="button" aria-label="重播打字" title="重播打字"><i data-lucide="rotate-ccw"></i></button></div>
     <article class="reader-content reader-quote hidden" id="quoteReader">
       <blockquote id="readerQuote"><span id="readerTyping"></span></blockquote>
       <footer class="reader-meta">
-        <div class="reader-author-block">
-          <strong id="readerAuthor"></strong>
-          <div class="reader-tags" id="readerTags"></div>
-        </div>
-        <button class="reader-like" id="readerLike" type="button" aria-label="喜欢"><i data-lucide="heart"></i><b id="readerLikes">0</b></button>
+        <div class="reader-author-block"><strong id="readerAuthor"></strong><div class="reader-tags" id="readerTags"></div></div>
+        <div class="reader-meta-actions"><button class="reader-like" id="readerLike" type="button" aria-label="喜欢"><i data-lucide="heart"></i><b id="readerLikes">0</b></button><button class="reader-maintain" id="readerEdit" type="button" aria-label="编辑"><i data-lucide="pencil"></i></button><button class="reader-maintain danger" id="readerDelete" type="button" aria-label="删除"><i data-lucide="trash-2"></i></button></div>
       </footer>
     </article>
-
     <article class="article-reader hidden" id="articleReader">
-      <header class="article-reader-head">
-        <div class="reader-overline"><span>文章</span><span id="articleReaderSource"></span></div>
-        <h1 id="articleReaderTitle"></h1>
-        <p id="articleReaderSummary"></p>
-        <div class="article-byline"><strong id="articleReaderAuthor"></strong><span id="articleReaderDate"></span></div>
-      </header>
-      <div class="article-body" id="articleReaderBody"></div>
-      <div class="reader-tags article-reader-tags" id="articleReaderTags"></div>
+      <header class="article-reader-head"><div class="reader-overline"><span>文章</span><span id="articleReaderSource"></span></div><h1 id="articleReaderTitle"></h1><p id="articleReaderSummary"></p><div class="article-byline"><strong id="articleReaderAuthor"></strong><span id="articleReaderDate"></span></div><div class="article-reader-actions"><button class="reader-maintain" id="articleEdit" type="button"><i data-lucide="pencil"></i><span>编辑</span></button><button class="reader-maintain danger" id="articleDelete" type="button"><i data-lucide="trash-2"></i><span>删除</span></button></div></header>
+      <div class="article-body" id="articleReaderBody"></div><div class="reader-tags article-reader-tags" id="articleReaderTags"></div>
     </article>
   </main>
-
-  <nav class="reader-dock" id="readerDock" aria-label="阅读控制">
-    <button id="prevItem" aria-label="上一条"><i data-lucide="chevron-left"></i></button>
-    <div class="reader-progress-wrap">
-      <div class="reader-progress-meta"><span id="readerIndex">01</span><span id="readerTotal">01</span></div>
-      <button class="reader-progress-track" id="progressTrack" aria-label="阅读进度"><i id="readerProgress"></i></button>
-    </div>
-    <button id="nextItem" aria-label="下一条"><i data-lucide="chevron-right"></i></button>
-  </nav>
-
-
-  <dialog class="settings-dialog" id="settingsDialog">
-    <form class="settings-card" method="dialog">
-      <header class="settings-head">
-        <div><span class="dialog-kicker">设置</span><h2>显示与阅读</h2></div>
-        <button class="close-btn" type="button" data-settings-close aria-label="关闭"><i data-lucide="x"></i></button>
-      </header>
-      <div class="settings-list">
-        <label class="setting-row"><span><b>外观</b><small>跟随系统或固定主题</small></span><select data-setting="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
-        <label class="setting-row"><span><b>字号</b><small>影响列表与阅读正文</small></span><select data-setting="textSize"><option value="compact">较小</option><option value="standard">标准</option><option value="large">较大</option></select></label>
-        <label class="setting-row"><span><b>阅读字体</b><small>句子与文章正文</small></span><select data-setting="readingFont"><option value="serif">宋体 / 衬线</option><option value="sans">黑体 / 无衬线</option></select></label>
-        <label class="setting-row"><span><b>动画</b><small>减少页面中的位移与氛围动画</small></span><select data-setting="motion"><option value="standard">标准</option><option value="reduced">减少</option></select></label>
-        <label class="setting-row setting-switch"><span><b>打字机</b><small>进入句子时逐字显示</small></span><input type="checkbox" data-setting="typewriter"><i></i></label>
-        <label class="setting-row"><span><b>打字速度</b><small>只影响打字机效果</small></span><select data-setting="typingSpeed"><option value="slow">慢</option><option value="standard">标准</option><option value="fast">快</option></select></label>
-      </div>
-    </form>
-  </dialog>
-
+  <nav class="reader-dock" id="readerDock" aria-label="阅读控制"><button id="prevItem" aria-label="上一条"><i data-lucide="chevron-left"></i></button><div class="reader-progress-wrap"><div class="reader-progress-meta"><span id="readerIndex">01</span><span id="readerTotal">01</span></div><button class="reader-progress-track" id="progressTrack" aria-label="阅读进度"><i id="readerProgress"></i></button></div><button id="nextItem" aria-label="下一条"><i data-lucide="chevron-right"></i></button></nav>
+  <div id="settingsMount"></div>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-  <script src="./settings.js"></script>
-  <script src="./content.js"></script>
-  <script src="./reader.js"></script>
+  <script src="./shell.js"></script><script src="./settings.js"></script><script src="./content.js"></script><script src="./data-store.js"></script><script src="./reader.js"></script>
 </body>
 </html>

@@ -7,174 +7,81 @@
   <title>叁仟雧</title>
   <meta name="description" content="叁仟雧：句子、图片与文章。" />
   <script>
-    (() => {
-      let setting = 'system';
-      try { setting = JSON.parse(localStorage.getItem('sanqian-settings-v1') || '{}').theme || localStorage.getItem('sanqian-theme') || 'system'; } catch (_) {}
-      const dark = matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.dataset.theme = setting === 'system' ? (dark ? 'dark' : 'light') : setting;
-    })();
+    (()=>{let s='system';try{s=JSON.parse(localStorage.getItem('sanqian-settings-v1')||'{}').theme||localStorage.getItem('sanqian-theme')||'system'}catch(_){}const d=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=s==='system'?(d?'dark':'light'):s})();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body class="home-page">
-  <header class="topbar" id="topbar">
-    <a class="brand" href="./index.html" aria-label="叁仟雧首页">
-      <span class="brand-mark">叁仟</span>
-      <span class="brand-name">叁仟雧</span>
-    </a>
-
-    <nav class="view-switch" aria-label="内容类型">
-      <button class="view-btn active" data-view="quote">句子</button>
-      <button class="view-btn" data-view="image">图片</button>
-      <button class="view-btn" data-view="article">文章</button>
-    </nav>
-
-    <div class="top-actions">
-      <button class="icon-btn" id="searchToggle" aria-label="搜索" title="搜索"><i data-lucide="search"></i></button>
-      <button class="icon-btn" id="themeToggle" aria-label="切换明暗模式" title="切换明暗模式"><i data-lucide="moon"></i></button>
-      <button class="icon-btn" id="settingsToggle" aria-label="设置" title="设置"><i data-lucide="settings-2"></i></button>
-      <button class="add-btn" id="openComposer"><i data-lucide="plus"></i><span>收录</span></button>
-    </div>
-  </header>
+<body class="home-page" data-active-view="quote">
+  <div id="topbarMount"></div>
 
   <aside class="search-panel" id="searchPanel" aria-hidden="true">
-    <div class="search-panel-inner">
-      <i data-lucide="search"></i>
-      <input id="searchInput" type="search" placeholder="搜索内容、作者、来源或标签" autocomplete="off" />
-      <button id="clearSearch" type="button">清除</button>
-    </div>
+    <div class="search-panel-inner"><i data-lucide="search"></i><input id="searchInput" type="search" placeholder="搜索内容、作者、来源或标签" autocomplete="off" /><button id="clearSearch" type="button">清除</button></div>
   </aside>
 
   <main>
     <section class="hero" aria-labelledby="siteTitle">
-      <div class="hero-copy">
-        <h1 id="siteTitle">叁仟雧</h1>
-        <p>句子、图片与文章</p>
-      </div>
+      <div class="hero-copy"><h1 id="siteTitle">叁仟雧</h1><p>句子、图片与文章</p></div>
       <div class="hero-stats" aria-label="内容统计">
-        <span><b id="quoteStat">71</b><small>句子</small></span>
-        <span><b id="imageStat">5</b><small>图片</small></span>
-        <span><b id="articleStat">0</b><small>文章</small></span>
+        <span><b id="quoteStat">0</b><small>句子</small></span><span><b id="imageStat">0</b><small>图片</small></span><span><b id="articleStat">0</b><small>文章</small></span>
       </div>
     </section>
 
     <section class="quote-view" id="quoteView">
       <div class="toolbar">
-        <div class="filter-strip" id="quoteCategories">
-          <button class="filter-chip active" data-category="all">全部</button>
-          <button class="filter-chip" data-category="hot">热评</button>
-          <button class="filter-chip" data-category="god">神评</button>
-          <button class="filter-chip" data-category="famous">名言</button>
-          <button class="filter-chip" data-category="insight">见解</button>
-          <button class="filter-chip" data-category="tucao">吐槽</button>
-          <button class="filter-chip" data-category="long">长段</button>
+        <div class="filter-strip quote-source-filter" id="quoteCategories">
+          <button class="filter-chip active" data-kind="all"><span>全部</span><small id="filterAllCount">0</small></button>
+          <button class="filter-chip" data-kind="quote"><span>名言</span><small id="filterQuoteCount">0</small></button>
+          <button class="filter-chip" data-kind="network"><span>来自网络</span><small id="filterNetworkCount">0</small></button>
         </div>
-        <div class="toolbar-end">
-          <span class="result-meta" id="quoteResultMeta">0 / 0</span>
-          <button class="quiet-btn" id="shuffleButton"><i data-lucide="shuffle"></i><span>换一批</span></button>
-        </div>
+        <div class="toolbar-end"><span class="result-meta" id="quoteResultMeta">0 / 0</span><button class="quiet-btn" id="shuffleButton"><i data-lucide="shuffle"></i><span>换一批</span></button></div>
       </div>
       <section class="traffic-stage" id="trafficStage" aria-live="polite"></section>
     </section>
 
     <section class="image-section hidden" id="imageSection">
-      <div class="section-head">
-        <div><span class="section-index">02</span><h2>图片</h2></div>
-        <div class="filter-strip image-filter-strip" id="imageTags"></div>
-      </div>
+      <div class="section-head"><div><span class="section-index">02</span><h2>图片</h2></div><span class="result-meta" id="imageResultMeta">0 张</span></div>
       <div class="image-grid pswp-gallery" id="imageGrid"></div>
       <div class="section-more hidden" id="imageMoreWrap"><button class="load-more" id="imageMore">加载更多</button></div>
-      <div class="empty-state hidden" id="imageEmpty">暂无内容</div>
+      <div class="empty-state hidden" id="imageEmpty">暂无图片</div>
     </section>
 
     <section class="article-section hidden" id="articleSection">
-      <div class="section-head">
-        <div><span class="section-index">03</span><h2>文章</h2></div>
-        <span class="result-meta" id="articleResultMeta">0 篇</span>
-      </div>
+      <div class="section-head"><div><span class="section-index">03</span><h2>文章</h2></div><span class="result-meta" id="articleResultMeta">0 篇</span></div>
       <div class="article-grid" id="articleGrid"></div>
       <div class="section-more hidden" id="articleMoreWrap"><button class="load-more" id="articleMore">加载更多</button></div>
       <div class="empty-state hidden" id="articleEmpty">暂无文章</div>
     </section>
   </main>
 
-  <footer class="site-footer">
-    <strong>叁仟雧</strong>
-    <span>v0.7</span>
-  </footer>
+  <footer class="site-footer"><strong>叁仟雧</strong><span>v0.8</span></footer>
 
   <dialog class="composer" id="composer">
     <form class="composer-card" id="composerForm">
-      <header class="composer-head">
-        <div><span class="dialog-kicker">新收录</span><h2>添加内容</h2></div>
-        <button class="close-btn" id="closeComposer" type="button" aria-label="关闭"><i data-lucide="x"></i></button>
-      </header>
-
-      <div class="segmented">
-        <label><input type="radio" name="type" value="quote" checked><span>句子</span></label>
-        <label><input type="radio" name="type" value="image"><span>图片</span></label>
-        <label><input type="radio" name="type" value="article"><span>文章</span></label>
+      <header class="composer-head"><div><span class="dialog-kicker" id="composerKicker">新收录</span><h2 id="composerTitle">添加内容</h2></div><button class="close-btn" id="closeComposer" type="button" aria-label="关闭"><i data-lucide="x"></i></button></header>
+      <div class="segmented" id="composerTypeSwitch">
+        <label><input type="radio" name="type" value="quote" checked><span>句子</span></label><label><input type="radio" name="type" value="image"><span>图片</span></label><label><input type="radio" name="type" value="article"><span>文章</span></label>
       </div>
-
       <div id="quoteFields" class="form-stack">
         <label class="field"><span>内容</span><textarea name="content" rows="6" placeholder="输入句子或片段"></textarea></label>
-        <div class="form-row">
-          <label class="field"><span>作者</span><input name="author" placeholder="未署名" /></label>
-          <label class="field"><span>来源</span><input name="quoteSource" placeholder="可选" /></label>
-        </div>
-        <label class="field"><span>分类</span><select name="category"><option value="hot">热评</option><option value="god">神评</option><option value="famous">名言</option><option value="insight" selected>见解</option><option value="tucao">吐槽</option><option value="long">长段</option></select></label>
+        <div class="form-row"><label class="field"><span>作者</span><input name="author" placeholder="来自网络" /></label><label class="field"><span>来源</span><input name="quoteSource" placeholder="可选" /></label></div>
+        <div class="form-row"><label class="field"><span>类型</span><select name="kind"><option value="quote">名言</option><option value="network">来自网络</option></select></label><label class="field"><span>标签</span><input name="quoteTags" placeholder="最多 2 个" /></label></div>
       </div>
-
       <div id="imageFields" class="form-stack hidden">
-        <label class="upload-zone">
-          <input id="imageInput" type="file" accept="image/*" />
-          <div id="uploadPlaceholder"><i data-lucide="image-plus"></i><span>选择图片</span><small>JPG · PNG · WEBP · GIF</small></div>
-          <img id="imagePreview" class="hidden" alt="图片预览" />
-        </label>
-        <label class="field"><span>说明</span><textarea name="caption" rows="3" placeholder="可选"></textarea></label>
-        <label class="field"><span>来源</span><input name="imageSource" placeholder="可选" /></label>
+        <label class="upload-zone"><input id="imageInput" type="file" accept="image/*" /><div id="uploadPlaceholder"><i data-lucide="image-plus"></i><span>选择图片</span><small>JPG · PNG · WEBP · GIF</small></div><img id="imagePreview" class="hidden" alt="图片预览" /></label>
+        <label class="field"><span>说明</span><textarea name="caption" rows="3" placeholder="可选"></textarea></label><label class="field"><span>来源</span><input name="imageSource" placeholder="可选" /></label>
       </div>
-
       <div id="articleFields" class="form-stack hidden">
-        <label class="field"><span>标题</span><input name="articleTitle" placeholder="文章标题" /></label>
-        <label class="field"><span>摘要</span><textarea name="articleSummary" rows="3" placeholder="可选"></textarea></label>
-        <label class="field"><span>正文</span><textarea name="articleBody" rows="12" placeholder="输入正文，空行会保留为段落"></textarea></label>
-        <div class="form-row">
-          <label class="field"><span>作者</span><input name="articleAuthor" placeholder="未署名" /></label>
-          <label class="field"><span>来源</span><input name="articleSource" placeholder="可选" /></label>
-        </div>
+        <label class="field"><span>标题</span><input name="articleTitle" placeholder="文章标题" /></label><label class="field"><span>摘要</span><textarea name="articleSummary" rows="3" placeholder="可选"></textarea></label><label class="field"><span>正文</span><textarea name="articleBody" rows="12" placeholder="输入正文，空行会保留为段落"></textarea></label>
+        <div class="form-row"><label class="field"><span>作者</span><input name="articleAuthor" placeholder="来自网络" /></label><label class="field"><span>来源</span><input name="articleSource" placeholder="可选" /></label></div>
+        <label class="field"><span>标签</span><input name="articleTags" placeholder="最多 2 个" /></label>
       </div>
-
-      <label class="field"><span>标签</span><input name="tags" placeholder="最多 2 个；建议：生活、成长、思想、文学、社会、教育、勇气、时间、幽默" /></label>
       <footer class="composer-foot"><button class="save-btn" type="submit">保存</button></footer>
     </form>
   </dialog>
 
-
-  <dialog class="settings-dialog" id="settingsDialog">
-    <form class="settings-card" method="dialog">
-      <header class="settings-head">
-        <div><span class="dialog-kicker">设置</span><h2>显示与阅读</h2></div>
-        <button class="close-btn" type="button" data-settings-close aria-label="关闭"><i data-lucide="x"></i></button>
-      </header>
-      <div class="settings-list">
-        <label class="setting-row"><span><b>外观</b><small>跟随系统或固定主题</small></span><select data-setting="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
-        <label class="setting-row"><span><b>字号</b><small>影响列表与阅读正文</small></span><select data-setting="textSize"><option value="compact">较小</option><option value="standard">标准</option><option value="large">较大</option></select></label>
-        <label class="setting-row"><span><b>阅读字体</b><small>句子与文章正文</small></span><select data-setting="readingFont"><option value="serif">宋体 / 衬线</option><option value="sans">黑体 / 无衬线</option></select></label>
-        <label class="setting-row"><span><b>动画</b><small>减少页面中的位移与氛围动画</small></span><select data-setting="motion"><option value="standard">标准</option><option value="reduced">减少</option></select></label>
-        <label class="setting-row setting-switch"><span><b>打字机</b><small>进入句子时逐字显示</small></span><input type="checkbox" data-setting="typewriter"><i></i></label>
-        <label class="setting-row"><span><b>打字速度</b><small>只影响打字机效果</small></span><select data-setting="typingSpeed"><option value="slow">慢</option><option value="standard">标准</option><option value="fast">快</option></select></label>
-      </div>
-    </form>
-  </dialog>
-
-  <div class="toast" id="toast"></div>
-
+  <div id="settingsMount"></div><div class="toast" id="toast"></div>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
-  <script src="./settings.js"></script>
-  <script src="./content.js"></script>
-  <script src="./app.js"></script>
-  <script type="module" src="./gallery.js"></script>
+  <script src="./shell.js"></script><script src="./settings.js"></script><script src="./content.js"></script><script src="./data-store.js"></script><script src="./app.js"></script><script type="module" src="./gallery.js"></script>
 </body>
 </html>

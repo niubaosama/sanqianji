@@ -1,436 +1,146 @@
 const DATA = window.SANQIAN_DATA || { quotes: [], images: [], articles: [] };
-const DB_NAME = 'sanqianji-v02';
-const STORE = 'items';
-const CATEGORY = {
-  hot: ['热评', '#df806b'],
-  god: ['神评', '#8f83d8'],
-  famous: ['名言', '#63a88f'],
-  insight: ['见解', '#6d9ec4'],
-  tucao: ['吐槽', '#c99a4d'],
-  long: ['长段', '#9b7b92']
-};
-const SEED_IMAGE_SIZE = {
-  'img-seed-1': [900, 1120],
-  'img-seed-2': [900, 680],
-  'img-seed-3': [900, 1250],
-  'img-seed-4': [900, 1040],
-  'img-seed-5': [900, 900]
-};
-
+const STORE = window.SANQIAN_STORE;
+const KIND = { quote: ['名言', '#6788d6'], network: ['来自网络', '#c97867'] };
+const LIKE_KEY = 'sanqian-reader-likes-v1';
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const esc = (v = '') => String(v).replace(/[&<>'"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[c]));
 const parseTags = v => [...new Set(String(v || '').split(/[,，]/).map(x => x.trim()).filter(Boolean))].slice(0, 2);
-const formatDate = value => {
-  if (!value) return '';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '';
-  return new Intl.DateTimeFormat('zh-CN', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(d);
-};
+const formatDate = value => { const d = new Date(value || 0); return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('zh-CN', { year:'numeric', month:'2-digit', day:'2-digit' }).format(d); };
+const plural = type => ({ quote:'quotes', image:'images', article:'articles' })[type];
 
-const state = {
-  view: 'quote', category: 'all', imageTag: '全部', search: '',
-  quotes: [...(DATA.quotes || [])], images: [...(DATA.images || [])], articles: [...(DATA.articles || [])],
-  local: [], seed: Date.now(), objectUrls: new Map(), imageLimit: 36, articleLimit: 24
-};
+const state = { view:'quote', kind:'all', search:'', records:[], seed:Date.now(), objectUrls:new Map(), imageLimit:36, articleLimit:24 };
+let editing = null;
 let toastTimer = null;
 let resizeTimer = null;
 
-function icons() {
-  try { window.lucide?.createIcons?.(); } catch (e) { console.warn('Icon render skipped', e); }
-}
-function syncThemeButton() {
-  const theme = document.documentElement.dataset.theme || 'light';
-  const button = $('#themeToggle');
-  if (button) button.innerHTML = `<i data-lucide="${theme === 'dark' ? 'sun' : 'moon'}"></i>`;
-  icons();
-}
-function setTheme(theme) {
-  if (window.SANQIAN_SETTINGS) window.SANQIAN_SETTINGS.set('theme', theme);
-  else document.documentElement.dataset.theme = theme;
-  syncThemeButton();
-}
-function toggleTheme() {
-  if (window.SANQIAN_SETTINGS) window.SANQIAN_SETTINGS.toggleTheme();
-  else setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
-  syncThemeButton();
-}
+function icons(){ try { window.lucide?.createIcons?.(); } catch (_) {} }
+function showToast(text){ const t=$('#toast'); if(!t)return; t.textContent=text; t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),1600); }
+function syncThemeButton(){ const dark=document.documentElement.dataset.theme==='dark'; const b=$('#themeToggle'); if(b)b.innerHTML=`<i data-lucide="${dark?'sun':'moon'}"></i>`; icons(); }
+function toggleTheme(){ window.SANQIAN_SETTINGS?.toggleTheme(); syncThemeButton(); }
+function likedIds(){ try { return new Set(JSON.parse(localStorage.getItem(LIKE_KEY)||'[]').map(String)); } catch(_){ return new Set(); } }
+function displayLikes(q){ return Number(q.likes||0)+(likedIds().has(String(q.id))?1:0); }
 
-function openDb() {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => {
-      if (!req.result.objectStoreNames.contains(STORE)) req.result.createObjectStore(STORE, { keyPath: 'id' });
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-async function dbGetAll() {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const req = db.transaction(STORE, 'readonly').objectStore(STORE).getAll();
-    req.onsuccess = () => resolve(req.result || []);
-    req.onerror = () => reject(req.error);
-  });
-}
-async function dbPut(item) {
-  const db = await openDb();
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(STORE, 'readwrite');
-    tx.objectStore(STORE).put(item);
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error);
-  });
-}
-function getImageSrc(item) {
-  if (item.imageBlob instanceof Blob) {
-    if (!state.objectUrls.has(item.id)) state.objectUrls.set(item.id, URL.createObjectURL(item.imageBlob));
-    return state.objectUrls.get(item.id);
-  }
+function merged(type){ const items=STORE.merge(DATA[plural(type)] || [], state.records, type); if(type!=='quote') return items; return items.map(q=>{const network=q.kind==='network'||q.author==='佚名'||String(q.source||'').startsWith('网络')||/误署|署名待核/.test(String(q.source||'')); return {...q,kind:q.kind||(network?'network':'quote'),author:q.author==='佚名'?'来自网络':q.author};}); }
+function allQuotes(){ return merged('quote'); }
+function allImages(){ return merged('image'); }
+function allArticles(){ return merged('article'); }
+function isSeed(type,id){ return (DATA[plural(type)]||[]).some(x=>String(x.id)===String(id)); }
+function findItem(type,id){ return merged(type).find(x=>String(x.id)===String(id)); }
+
+function quoteHaystack(q){ return [q.content,q.author,q.source,...(q.tags||[]),KIND[q.kind]?.[0]].join(' ').toLowerCase(); }
+function imageHaystack(i){ return [i.caption,i.source].join(' ').toLowerCase(); }
+function articleHaystack(a){ return [a.title,a.summary,a.body,a.author,a.source,...(a.tags||[])].join(' ').toLowerCase(); }
+function filteredQuotes(){ let items=allQuotes(); const term=state.search.trim().toLowerCase(); if(term)items=items.filter(q=>quoteHaystack(q).includes(term)); if(state.kind!=='all')items=items.filter(q=>q.kind===state.kind); return items; }
+function filteredImages(){ let items=allImages(); const term=state.search.trim().toLowerCase(); if(term)items=items.filter(i=>imageHaystack(i).includes(term)); return items.sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)); }
+function filteredArticles(){ let items=allArticles(); const term=state.search.trim().toLowerCase(); if(term)items=items.filter(a=>articleHaystack(a).includes(term)); return items.sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0)); }
+
+function getImageSrc(item){
+  if(item.imageBlob instanceof Blob){ if(!state.objectUrls.has(item.id))state.objectUrls.set(item.id,URL.createObjectURL(item.imageBlob)); return state.objectUrls.get(item.id); }
   return item.imageUrl || '';
 }
-function showToast(text) {
-  const t = $('#toast');
-  t.textContent = text;
-  t.classList.add('show');
-  clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 1600);
+function seededRandom(seed){ let s=Math.abs(Number(seed)||1)%2147483647||1; return ()=>((s=s*16807%2147483647)-1)/2147483646; }
+function shuffled(items,seed){ const out=[...items],r=seededRandom(seed); for(let i=out.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[out[i],out[j]]=[out[j],out[i]];} return out; }
+function quoteWindowSize(){ return innerWidth<640?22:innerWidth<1000?34:48; }
+function cardWidth(q,idx){ const n=String(q.content||'').length; if(innerWidth<640)return n>90?326:286+(idx%3)*14; if(n>150)return 490; if(n>75)return 420+(idx%2)*18; return 330+(idx%4)*22; }
+function laneCount(count){ if(count<=3)return 1; if(count<8)return 2; if(innerWidth<640)return 3; if(innerWidth<1000)return 4; return 5; }
+function itemActions(type,id){ return `<div class="item-actions"><button type="button" data-action="edit" data-type="${type}" data-id="${esc(id)}" aria-label="编辑"><i data-lucide="pencil"></i></button><button class="danger" type="button" data-action="delete" data-type="${type}" data-id="${esc(id)}" aria-label="删除"><i data-lucide="trash-2"></i></button></div>`; }
+function quoteCard(q,idx){
+  const [name,color]=KIND[q.kind]||KIND.quote; const source=q.source||''; const likes=displayLikes(q).toLocaleString('zh-CN');
+  return `<article class="flow-card" style="--card-width:${cardWidth(q,idx)}px;--kind:${color}">
+    <a class="flow-card-link" href="./reader.html?type=quote&id=${encodeURIComponent(q.id)}">
+      <div class="flow-card-top"><span class="flow-kind"><i></i>${esc(name)}</span><span class="flow-source">${esc(source)}</span></div>
+      <blockquote>${esc(q.content)}</blockquote>
+      <div class="flow-card-bottom"><strong>${esc(q.author||'来自网络')}</strong><span class="flow-likes"><i data-lucide="heart"></i>${likes}</span></div>
+    </a>${itemActions('quote',q.id)}
+  </article>`;
 }
-function seededRandom(seed) {
-  let s = Math.abs(Number(seed) || 1) % 2147483647;
-  if (!s) s = 1;
-  return () => ((s = s * 16807 % 2147483647) - 1) / 2147483646;
+function setupTrafficMotion(){
+  $$('.traffic-lane').forEach((lane,laneIndex)=>{
+    const track=$('.lane-track',lane),set=$('.lane-set',lane); if(!track||!set)return;
+    $$('.lane-set[aria-hidden="true"]',track).forEach(el=>el.remove()); lane.classList.remove('is-moving','is-static'); track.style.removeProperty('--distance'); track.style.removeProperty('--duration');
+    track.getBoundingClientRect(); const available=lane.clientWidth,contentWidth=set.scrollWidth;
+    if(contentWidth<=available-8){lane.classList.add('is-static');return;}
+    const clone=set.cloneNode(true); clone.setAttribute('aria-hidden','true'); clone.querySelectorAll('a,button').forEach(el=>el.setAttribute('tabindex','-1')); track.appendChild(clone);
+    const pxPerSecond=innerWidth<700?22:28; const duration=Math.max(34,Math.min(88,contentWidth/pxPerSecond));
+    track.style.setProperty('--distance',`${contentWidth}px`); track.style.setProperty('--duration',`${duration+(laneIndex%3)*4}s`); lane.classList.add('is-moving');
+  }); icons();
 }
-function shuffled(items, seed) {
-  const out = [...items], random = seededRandom(seed);
-  for (let i = out.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [out[i], out[j]] = [out[j], out[i]];
+function renderTraffic(){
+  const root=$('#trafficStage'),all=filteredQuotes(),limit=Math.min(quoteWindowSize(),all.length),windowItems=shuffled(all,state.seed).slice(0,limit); $('#quoteResultMeta').textContent=`${windowItems.length} / ${all.length}`;
+  if(!all.length){root.className='traffic-stage empty';root.textContent='暂无内容';return;}
+  root.className='traffic-stage'; const count=laneCount(windowItems.length),lanes=Array.from({length:count},()=>[]); windowItems.forEach((q,i)=>lanes[i%count].push(q));
+  root.innerHTML=lanes.map((lane,laneIndex)=>{const dir=((state.seed+laneIndex*13)%2===0)?'left':'right';return `<div class="traffic-lane" style="--lane-index:${laneIndex}" data-direction="${dir}"><div class="lane-track"><div class="lane-set">${lane.map((q,i)=>quoteCard(q,laneIndex*20+i)).join('')}</div></div></div>`}).join('');
+  requestAnimationFrame(()=>requestAnimationFrame(setupTrafficMotion));
+}
+function renderImages(){
+  const items=filteredImages(),shown=items.slice(0,state.imageLimit); $('#imageResultMeta').textContent=`${items.length} 张`; $('#imageEmpty').classList.toggle('hidden',items.length>0); $('#imageMoreWrap').classList.toggle('hidden',shown.length>=items.length);
+  $('#imageGrid').innerHTML=shown.map(item=>{const src=getImageSrc(item); const w=Number(item.width)||1600,h=Number(item.height)||1200; return `<article class="image-card-wrap"><a class="image-card-link" href="${esc(src)}" data-pswp-width="${w}" data-pswp-height="${h}" data-caption="${esc(item.caption||'')}" data-source="${esc(item.source||'')}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(item.caption||'图片')}" loading="lazy"><div class="image-card-overlay"><p>${esc(item.caption||'无题')}</p><small>${esc(item.source||'')}</small></div></a>${itemActions('image',item.id)}</article>`}).join(''); icons();
+}
+function articleExcerpt(item){return item.summary||String(item.body||'').replace(/\s+/g,' ').slice(0,150);}
+function renderArticles(){
+  const items=filteredArticles(),shown=items.slice(0,state.articleLimit); $('#articleResultMeta').textContent=`${items.length} 篇`; $('#articleEmpty').classList.toggle('hidden',items.length>0); $('#articleMoreWrap').classList.toggle('hidden',shown.length>=items.length);
+  $('#articleGrid').innerHTML=shown.map(item=>`<article class="article-card"><a class="article-card-link" href="./reader.html?type=article&id=${encodeURIComponent(item.id)}"><div><h3>${esc(item.title||'无题')}</h3><p>${esc(articleExcerpt(item))}</p></div><div class="article-meta"><strong>${esc(item.author||'来自网络')}</strong><span>${esc(item.source||'')}</span><span>${esc(formatDate(item.createdAt))}</span></div><span class="article-arrow"><i data-lucide="arrow-up-right"></i></span></a>${itemActions('article',item.id)}</article>`).join(''); icons();
+}
+function refreshStats(){
+  const qs=allQuotes(),is=allImages(),as=allArticles(); $('#quoteStat').textContent=qs.length; $('#imageStat').textContent=is.length; $('#articleStat').textContent=as.length;
+  $('#filterAllCount').textContent=qs.length; $('#filterQuoteCount').textContent=qs.filter(q=>q.kind==='quote').length; $('#filterNetworkCount').textContent=qs.filter(q=>q.kind==='network').length;
+}
+function setView(view,pushHash=true){
+  if(!['quote','image','article'].includes(view))view='quote'; state.view=view; document.body.dataset.activeView=view; $$('[data-nav-view]').forEach(el=>el.classList.toggle('active',el.dataset.navView===view));
+  $('#quoteView').classList.toggle('hidden',view!=='quote'); $('#imageSection').classList.toggle('hidden',view!=='image'); $('#articleSection').classList.toggle('hidden',view!=='article');
+  if(pushHash&&location.hash!==`#${view}`)history.replaceState(null,'',`#${view}`); if(view==='quote')renderTraffic(); if(view==='image')renderImages(); if(view==='article')renderArticles(); icons();
+}
+function renderCurrent(){ refreshStats(); if(state.view==='quote')renderTraffic(); if(state.view==='image')renderImages(); if(state.view==='article')renderArticles(); }
+
+function syncComposerType(){ const type=new FormData($('#composerForm')).get('type')||'quote'; $('#quoteFields').classList.toggle('hidden',type!=='quote'); $('#imageFields').classList.toggle('hidden',type!=='image'); $('#articleFields').classList.toggle('hidden',type!=='article'); }
+function lockType(type,locked){ $$('input[name="type"]').forEach(r=>{r.checked=r.value===type;r.disabled=locked&&r.value!==type;}); $('#composerTypeSwitch').classList.toggle('is-locked',locked); }
+function resetComposer(){ editing=null; const f=$('#composerForm');f.reset(); lockType('quote',false); $('#composerKicker').textContent='新收录';$('#composerTitle').textContent='添加内容';$('#imagePreview').classList.add('hidden');$('#uploadPlaceholder').classList.remove('hidden');syncComposerType(); }
+function openComposer(type='quote',item=null){
+  resetComposer(); lockType(type,Boolean(item)); if(item){ editing={type,id:item.id,seed:isSeed(type,item.id)}; $('#composerKicker').textContent='编辑';$('#composerTitle').textContent=type==='quote'?'编辑句子':type==='image'?'编辑图片':'编辑文章';
+    const f=$('#composerForm'); if(type==='quote'){f.elements.content.value=item.content||'';f.elements.author.value=item.author||'';f.elements.quoteSource.value=item.source||'';f.elements.kind.value=item.kind||'quote';f.elements.quoteTags.value=(item.tags||[]).join('，');}
+    if(type==='image'){f.elements.caption.value=item.caption||'';f.elements.imageSource.value=item.source||'';const src=getImageSrc(item);if(src){$('#imagePreview').src=src;$('#imagePreview').classList.remove('hidden');$('#uploadPlaceholder').classList.add('hidden');}}
+    if(type==='article'){f.elements.articleTitle.value=item.title||'';f.elements.articleSummary.value=item.summary||'';f.elements.articleBody.value=item.body||'';f.elements.articleAuthor.value=item.author||'';f.elements.articleSource.value=item.source||'';f.elements.articleTags.value=(item.tags||[]).join('，');}
   }
-  return out;
+  syncComposerType(); $('#composer').showModal(); icons();
 }
-
-function allQuotes() { return [...state.quotes, ...state.local.filter(x => x.type === 'quote')]; }
-function allImages() { return [...state.images, ...state.local.filter(x => x.type === 'image')]; }
-function allArticles() { return [...state.articles, ...state.local.filter(x => x.type === 'article')]; }
-function quoteHaystack(q) { return [q.content, q.author, q.source, ...(q.tags || []), CATEGORY[q.category]?.[0]].join(' ').toLowerCase(); }
-function imageHaystack(i) { return [i.caption, i.source, ...(i.tags || [])].join(' ').toLowerCase(); }
-function articleHaystack(a) { return [a.title, a.summary, a.body, a.author, a.source, ...(a.tags || [])].join(' ').toLowerCase(); }
-function filteredQuotes() {
-  let items = allQuotes();
-  const term = state.search.trim().toLowerCase();
-  if (term) items = items.filter(q => quoteHaystack(q).includes(term));
-  if (state.category !== 'all') items = items.filter(q => q.category === state.category);
-  return items;
-}
-function filteredImages() {
-  let items = allImages();
-  const term = state.search.trim().toLowerCase();
-  if (term) items = items.filter(i => imageHaystack(i).includes(term));
-  if (state.imageTag !== '全部') items = items.filter(i => (i.tags || []).includes(state.imageTag));
-  return items;
-}
-function filteredArticles() {
-  let items = allArticles();
-  const term = state.search.trim().toLowerCase();
-  if (term) items = items.filter(a => articleHaystack(a).includes(term));
-  return items.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-}
-
-function quoteWindowSize() {
-  if (innerWidth < 640) return 22;
-  if (innerWidth < 1000) return 34;
-  return 48;
-}
-function cardWidth(q, idx) {
-  const n = String(q.content || '').length;
-  if (innerWidth < 640) return n > 90 ? 326 : 286 + (idx % 3) * 14;
-  if (n > 150) return 490;
-  if (n > 75) return 420 + (idx % 2) * 18;
-  return 330 + (idx % 4) * 22;
-}
-function quoteCard(q, idx) {
-  const [name, color] = CATEGORY[q.category] || ['收录', '#8a8691'];
-  const source = q.source || '叁仟雧';
-  const likes = Number(q.likes || 0).toLocaleString('zh-CN');
-  return `<a class="flow-card ${q.category === 'long' ? 'long' : ''}" href="./reader.html?type=quote&id=${encodeURIComponent(q.id)}" style="--card-width:${cardWidth(q, idx)}px;--kind:${color}">
-    <div class="flow-card-top">
-      <span class="flow-kind"><i></i>${esc(name)}</span>
-      <span class="flow-source">${esc(source)}</span>
-    </div>
-    <blockquote>${esc(q.content)}</blockquote>
-    <div class="flow-card-bottom">
-      <strong>${esc(q.author || '未署名')}</strong>
-      <span class="flow-likes"><i data-lucide="heart"></i>${likes}</span>
-    </div>
-  </a>`;
-}
-function laneCount(count) {
-  if (count <= 3) return 1;
-  if (count < 8) return 2;
-  if (innerWidth < 640) return 3;
-  if (innerWidth < 1000) return 4;
-  return 5;
-}
-function setupTrafficMotion() {
-  $$('.traffic-lane').forEach((lane, laneIndex) => {
-    const track = $('.lane-track', lane);
-    const set = $('.lane-set', lane);
-    if (!track || !set) return;
-    $$('.lane-set[aria-hidden="true"]', track).forEach(el => el.remove());
-    lane.classList.remove('is-moving', 'is-static');
-    track.style.removeProperty('--distance');
-    track.style.removeProperty('--duration');
-    track.getBoundingClientRect();
-
-    const available = lane.clientWidth;
-    const contentWidth = set.scrollWidth;
-    if (contentWidth <= available - 8) {
-      lane.classList.add('is-static');
-      return;
-    }
-
-    const clone = set.cloneNode(true);
-    clone.setAttribute('aria-hidden', 'true');
-    clone.querySelectorAll('a').forEach(a => a.setAttribute('tabindex', '-1'));
-    track.appendChild(clone);
-    const distance = contentWidth;
-    const pxPerSecond = innerWidth < 700 ? 22 : 28;
-    const duration = Math.max(34, Math.min(88, distance / pxPerSecond));
-    track.style.setProperty('--distance', `${distance}px`);
-    track.style.setProperty('--duration', `${duration + (laneIndex % 3) * 4}s`);
-    lane.classList.add('is-moving');
-  });
-  icons();
-}
-function renderTraffic() {
-  const root = $('#trafficStage');
-  const all = filteredQuotes();
-  const limit = Math.min(quoteWindowSize(), all.length);
-  const windowItems = shuffled(all, state.seed).slice(0, limit);
-  $('#quoteResultMeta').textContent = `${windowItems.length} / ${all.length}`;
-  if (!all.length) {
-    root.className = 'traffic-stage empty';
-    root.textContent = '暂无内容';
-    return;
-  }
-  root.className = 'traffic-stage';
-  const count = laneCount(windowItems.length);
-  const lanes = Array.from({ length: count }, () => []);
-  windowItems.forEach((q, i) => lanes[i % count].push(q));
-  root.innerHTML = lanes.map((lane, laneIndex) => {
-    const direction = ((state.seed + laneIndex * 13) % 2 === 0) ? 'left' : 'right';
-    const cards = lane.map((q, i) => quoteCard(q, laneIndex * 20 + i)).join('');
-    return `<div class="traffic-lane" data-direction="${direction}"><div class="lane-track"><div class="lane-set">${cards}</div></div></div>`;
-  }).join('');
-  requestAnimationFrame(() => requestAnimationFrame(setupTrafficMotion));
-}
-
-function renderImageTags() {
-  const tags = [...new Set(allImages().flatMap(i => i.tags || []))].slice(0, 14);
-  const options = ['全部', ...tags];
-  if (!options.includes(state.imageTag)) state.imageTag = '全部';
-  $('#imageTags').innerHTML = options.map(tag => `<button class="filter-chip ${state.imageTag === tag ? 'active' : ''}" data-image-tag="${esc(tag)}">${tag === '全部' ? '全部' : `# ${esc(tag)}`}</button>`).join('');
-  $$('[data-image-tag]').forEach(btn => btn.onclick = () => {
-    state.imageTag = btn.dataset.imageTag;
-    state.imageLimit = 36;
-    renderImages();
-  });
-}
-function knownImageSize(item) {
-  if (item.width && item.height) return [Number(item.width), Number(item.height)];
-  return SEED_IMAGE_SIZE[item.id] || [1600, 1200];
-}
-function renderImages() {
-  renderImageTags();
-  const items = filteredImages();
-  const shown = items.slice(0, state.imageLimit);
-  $('#imageEmpty').classList.toggle('hidden', items.length > 0);
-  $('#imageMoreWrap').classList.toggle('hidden', shown.length >= items.length);
-  $('#imageGrid').innerHTML = shown.map(item => {
-    const src = getImageSrc(item);
-    const [width, height] = knownImageSize(item);
-    return `<a class="image-card" href="${esc(src)}" data-pswp-width="${width}" data-pswp-height="${height}" data-caption="${esc(item.caption || '')}" data-source="${esc(item.source || '')}" target="_blank" rel="noopener">
-      <img src="${esc(src)}" alt="${esc(item.caption || '叁仟雧图片')}" loading="lazy">
-      <div class="image-card-overlay"><p>${esc(item.caption || '无题')}</p><small>${esc(item.source || '')}</small></div>
-    </a>`;
-  }).join('');
-  $$('.image-card img', $('#imageGrid')).forEach(img => {
-    img.addEventListener('load', () => {
-      const anchor = img.closest('.image-card');
-      if (!anchor || !img.naturalWidth || !img.naturalHeight) return;
-      anchor.dataset.pswpWidth = img.naturalWidth;
-      anchor.dataset.pswpHeight = img.naturalHeight;
-    }, { once: true });
-  });
-}
-
-function articleExcerpt(item) {
-  return item.summary || String(item.body || '').replace(/\s+/g, ' ').slice(0, 130);
-}
-function renderArticles() {
-  const items = filteredArticles();
-  const shown = items.slice(0, state.articleLimit);
-  $('#articleResultMeta').textContent = `${items.length} 篇`;
-  $('#articleEmpty').classList.toggle('hidden', items.length > 0);
-  $('#articleMoreWrap').classList.toggle('hidden', shown.length >= items.length);
-  $('#articleGrid').innerHTML = shown.map((item, i) => `<a class="article-card" href="./reader.html?type=article&id=${encodeURIComponent(item.id)}">
-    <span class="article-no">${String(i + 1).padStart(2, '0')}</span>
-    <div><h3>${esc(item.title || '无题')}</h3><p>${esc(articleExcerpt(item))}</p></div>
-    <div class="article-meta"><strong>${esc(item.author || '未署名')}</strong><span>${esc(item.source || '')}</span><span>${esc(formatDate(item.createdAt))}</span></div>
-    <span class="article-arrow"><i data-lucide="arrow-up-right"></i></span>
-  </a>`).join('');
-  icons();
-}
-
-function syncCategoryFilters() {
-  const present = new Set(allQuotes().map(q => q.category));
-  $$('#quoteCategories [data-category]').forEach(btn => {
-    const cat = btn.dataset.category;
-    btn.classList.toggle('hidden', cat !== 'all' && !present.has(cat));
-  });
-}
-function refreshStats() {
-  syncCategoryFilters();
-  $('#quoteStat').textContent = allQuotes().length;
-  $('#imageStat').textContent = allImages().length;
-  $('#articleStat').textContent = allArticles().length;
-}
-function setView(view) {
-  state.view = view;
-  $$('.view-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.view === view));
-  $('#quoteView').classList.toggle('hidden', view !== 'quote');
-  $('#imageSection').classList.toggle('hidden', view !== 'image');
-  $('#articleSection').classList.toggle('hidden', view !== 'article');
-  if (view === 'quote') renderTraffic();
-  if (view === 'image') renderImages();
-  if (view === 'article') renderArticles();
-  icons();
-}
-
-function syncComposerType() {
-  const type = new FormData($('#composerForm')).get('type') || 'quote';
-  $('#quoteFields').classList.toggle('hidden', type !== 'quote');
-  $('#imageFields').classList.toggle('hidden', type !== 'image');
-  $('#articleFields').classList.toggle('hidden', type !== 'article');
-}
-function openComposer() {
-  const form = $('#composerForm');
-  form.reset();
-  $('#imagePreview').classList.add('hidden');
-  $('#uploadPlaceholder').classList.remove('hidden');
-  syncComposerType();
-  $('#composer').showModal();
-  icons();
-}
-async function readImageSize(file) {
-  try {
-    if ('createImageBitmap' in window) {
-      const bitmap = await createImageBitmap(file);
-      const size = { width: bitmap.width, height: bitmap.height };
-      bitmap.close();
-      return size;
-    }
-  } catch (_) {}
-  return new Promise(resolve => {
-    const url = URL.createObjectURL(file);
-    const img = new Image();
-    img.onload = () => { resolve({ width: img.naturalWidth || 1600, height: img.naturalHeight || 1200 }); URL.revokeObjectURL(url); };
-    img.onerror = () => { resolve({ width: 1600, height: 1200 }); URL.revokeObjectURL(url); };
-    img.src = url;
-  });
-}
-async function saveItem(event) {
-  event.preventDefault();
-  const fd = new FormData(event.currentTarget);
-  const type = fd.get('type');
-  const now = new Date().toISOString();
-  let item;
-
-  if (type === 'quote') {
-    const content = String(fd.get('content') || '').trim();
-    if (!content) return showToast('请输入内容');
-    item = { id: `local-q-${Date.now()}`, type, content, author: String(fd.get('author') || '').trim() || '未署名', source: String(fd.get('quoteSource') || '').trim(), category: fd.get('category') || 'insight', tags: parseTags(fd.get('tags')), likes: 0, createdAt: now };
-  } else if (type === 'image') {
-    const file = $('#imageInput').files?.[0];
-    if (!file) return showToast('请选择图片');
-    const size = await readImageSize(file);
-    item = { id: `local-i-${Date.now()}`, type, imageBlob: file, width: size.width, height: size.height, caption: String(fd.get('caption') || '').trim(), source: String(fd.get('imageSource') || '').trim(), tags: parseTags(fd.get('tags')), createdAt: now };
+async function readImageSize(file){try{const bitmap=await createImageBitmap(file);const out={width:bitmap.width,height:bitmap.height};bitmap.close?.();return out;}catch(_){return {width:1600,height:1200};}}
+async function reloadRecords(){ state.records=await STORE.getAll().catch(()=>[]); }
+async function saveItem(e){
+  e.preventDefault(); const fd=new FormData(e.currentTarget),type=fd.get('type')||editing?.type||'quote',now=new Date().toISOString(); const original=editing?findItem(editing.type,editing.id):null; let item;
+  if(type==='quote'){
+    const content=String(fd.get('content')||'').trim(); if(!content)return showToast('请输入内容'); const kind=fd.get('kind')==='network'?'network':'quote'; const author=String(fd.get('author')||'').trim()||(kind==='network'?'来自网络':'未署名');
+    item={...(original||{}),id:editing?.id||`local-q-${Date.now()}`,type,content,author,source:String(fd.get('quoteSource')||'').trim(),kind,tags:parseTags(fd.get('quoteTags')),likes:Number(original?.likes||0),createdAt:original?.createdAt||now};
+  } else if(type==='image'){
+    const file=$('#imageInput').files?.[0]; if(!file&&!original)return showToast('请选择图片'); item={...(original||{}),id:editing?.id||`local-i-${Date.now()}`,type,caption:String(fd.get('caption')||'').trim(),source:String(fd.get('imageSource')||'').trim(),createdAt:original?.createdAt||now};
+    if(file){const size=await readImageSize(file);item.imageBlob=file;item.width=size.width;item.height=size.height;delete item.imageUrl; const old=state.objectUrls.get(item.id);if(old){URL.revokeObjectURL(old);state.objectUrls.delete(item.id);}}
   } else {
-    const title = String(fd.get('articleTitle') || '').trim();
-    const body = String(fd.get('articleBody') || '').trim();
-    if (!title || !body) return showToast('请输入标题和正文');
-    item = { id: `local-a-${Date.now()}`, type, title, summary: String(fd.get('articleSummary') || '').trim(), body, author: String(fd.get('articleAuthor') || '').trim() || '未署名', source: String(fd.get('articleSource') || '').trim(), tags: parseTags(fd.get('tags')), createdAt: now };
+    const title=String(fd.get('articleTitle')||'').trim(),body=String(fd.get('articleBody')||'').trim(); if(!title||!body)return showToast('请输入标题和正文'); item={...(original||{}),id:editing?.id||`local-a-${Date.now()}`,type,title,summary:String(fd.get('articleSummary')||'').trim(),body,author:String(fd.get('articleAuthor')||'').trim()||'来自网络',source:String(fd.get('articleSource')||'').trim(),tags:parseTags(fd.get('articleTags')),createdAt:original?.createdAt||now};
   }
-
-  try {
-    await dbPut(item);
-    state.local = [item, ...state.local.filter(x => x.id !== item.id)];
-    $('#composer').close();
-    refreshStats();
-    setView(type);
-    showToast('已保存');
-  } catch (err) {
-    console.error(err);
-    showToast('保存失败');
-  }
+  if(editing?.seed)item.__override=true; await STORE.put(item); await reloadRecords(); $('#composer').close(); renderCurrent(); showToast(editing?'已更新':'已保存'); editing=null;
 }
-
-function bind() {
-  $$('.view-btn').forEach(btn => btn.onclick = () => setView(btn.dataset.view));
-  $$('#quoteCategories [data-category]').forEach(btn => btn.onclick = () => {
-    state.category = btn.dataset.category;
-    $$('#quoteCategories [data-category]').forEach(x => x.classList.toggle('active', x === btn));
-    state.seed = Date.now();
-    renderTraffic();
-  });
-  $('#shuffleButton').onclick = () => { state.seed = Date.now() + Math.floor(Math.random() * 10000); renderTraffic(); };
-  $('#themeToggle').onclick = toggleTheme;
-  $('#settingsToggle').onclick = () => window.SANQIAN_SETTINGS?.openDialog();
-  document.addEventListener('sanqian-settings-change', () => { syncThemeButton(); if (state.view === 'quote') renderTraffic(); });
-  $('#openComposer').onclick = openComposer;
-  $('#closeComposer').onclick = () => $('#composer').close();
-  $('#composerForm').addEventListener('change', e => { if (e.target.name === 'type') syncComposerType(); });
-  $('#composerForm').addEventListener('submit', saveItem);
-  $('#imageInput').addEventListener('change', e => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const preview = $('#imagePreview');
-    preview.src = URL.createObjectURL(file);
-    preview.classList.remove('hidden');
-    $('#uploadPlaceholder').classList.add('hidden');
-  });
-  $('#searchToggle').onclick = () => {
-    const panel = $('#searchPanel');
-    const open = !panel.classList.contains('open');
-    panel.classList.toggle('open', open);
-    panel.setAttribute('aria-hidden', String(!open));
-    if (open) setTimeout(() => $('#searchInput').focus(), 80);
-  };
-  $('#clearSearch').onclick = () => { $('#searchInput').value = ''; state.search = ''; setView(state.view); };
-  $('#searchInput').addEventListener('input', e => { state.search = e.target.value; setView(state.view); });
-  $('#imageMore').onclick = () => { state.imageLimit += 36; renderImages(); };
-  $('#articleMore').onclick = () => { state.articleLimit += 24; renderArticles(); };
-  window.addEventListener('scroll', () => $('#topbar').classList.toggle('scrolled', scrollY > 8), { passive: true });
-  window.addEventListener('resize', () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { if (state.view === 'quote') renderTraffic(); }, 180);
-  });
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') {
-      $('#searchPanel').classList.remove('open');
-      if ($('#composer').open) $('#composer').close();
-    }
-  });
+async function deleteItem(type,id){
+  const item=findItem(type,id); if(!item)return; const label=type==='quote'?'这条句子':type==='image'?'这张图片':'这篇文章'; if(!confirm(`删除${label}？`))return;
+  if(isSeed(type,id))await STORE.put({id:item.id,type,__deleted:true}); else await STORE.remove(item.id); const url=state.objectUrls.get(item.id);if(url){URL.revokeObjectURL(url);state.objectUrls.delete(item.id);} await reloadRecords(); renderCurrent(); showToast('已删除');
 }
-
-(async function init() {
-  state.local = await dbGetAll().catch(() => []);
-  bind();
-  refreshStats();
-  window.SANQIAN_SETTINGS?.apply();
-  syncThemeButton();
-  setView('quote');
+function bindActions(){
+  document.addEventListener('click',e=>{const btn=e.target.closest('[data-action]');if(!btn)return;e.preventDefault();e.stopPropagation();const type=btn.dataset.type,id=btn.dataset.id;if(btn.dataset.action==='edit'){const item=findItem(type,id);if(item)openComposer(type,item);}if(btn.dataset.action==='delete')deleteItem(type,id);});
+}
+function bindUI(){
+  $$('[data-nav-view]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();setView(a.dataset.navView);}));
+  $('#searchToggle').onclick=()=>{const p=$('#searchPanel');p.classList.toggle('open');p.setAttribute('aria-hidden',String(!p.classList.contains('open')));if(p.classList.contains('open'))setTimeout(()=>$('#searchInput').focus(),40);};
+  $('#clearSearch').onclick=()=>{$('#searchInput').value='';state.search='';renderCurrent();}; $('#searchInput').oninput=e=>{state.search=e.target.value;renderCurrent();};
+  $('#themeToggle').onclick=toggleTheme; $('#settingsToggle').onclick=()=>window.SANQIAN_SETTINGS?.openDialog(); $('#openComposer').onclick=()=>openComposer(state.view==='image'?'image':state.view==='article'?'article':'quote');
+  $$('#quoteCategories [data-kind]').forEach(btn=>btn.onclick=()=>{state.kind=btn.dataset.kind;$$('#quoteCategories [data-kind]').forEach(x=>x.classList.toggle('active',x===btn));renderTraffic();});
+  $('#shuffleButton').onclick=()=>{state.seed=Date.now()+Math.floor(Math.random()*10000);renderTraffic();}; $('#closeComposer').onclick=()=>$('#composer').close(); $('#composerForm').addEventListener('change',e=>{if(e.target.name==='type')syncComposerType();}); $('#composerForm').addEventListener('submit',saveItem);
+  $('#imageInput').onchange=e=>{const file=e.target.files?.[0];if(!file)return;$('#imagePreview').src=URL.createObjectURL(file);$('#imagePreview').classList.remove('hidden');$('#uploadPlaceholder').classList.add('hidden');};
+  $('#imageMore').onclick=()=>{state.imageLimit+=36;renderImages();}; $('#articleMore').onclick=()=>{state.articleLimit+=24;renderArticles();};
+  document.addEventListener('sanqian-settings-change',()=>{syncThemeButton();if(state.view==='quote')renderTraffic();}); window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.view==='quote')renderTraffic();},180);});
+  window.addEventListener('scroll',()=>$('#topbar')?.classList.toggle('scrolled',scrollY>4),{passive:true}); bindActions();
+}
+async function init(){
+  await reloadRecords(); window.SANQIAN_SETTINGS?.apply(); bindUI(); syncThemeButton(); refreshStats(); const hash=location.hash.slice(1); setView(['quote','image','article'].includes(hash)?hash:'quote',false);
+  const params=new URLSearchParams(location.search); if(params.get('search')==='1'){const p=$('#searchPanel');p.classList.add('open');p.setAttribute('aria-hidden','false');setTimeout(()=>$('#searchInput').focus(),40);} if(params.get('compose')==='1')openComposer(params.get('type')||'quote'); const edit=params.get('edit'); if(edit){const cut=edit.indexOf(':');if(cut>0){const type=edit.slice(0,cut),id=edit.slice(cut+1),item=findItem(type,id);if(item)openComposer(type,item);}}
   icons();
-})();
+}
+init().catch(err=>{console.error(err);showToast('初始化失败');});
