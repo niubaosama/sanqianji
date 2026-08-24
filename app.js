@@ -99,7 +99,7 @@ function quoteCard(q,idx){
   const liked=likes>0;
   return `<article class="flow-card" style="--card-width:${cardWidth(q,idx)}px;--kind:${color}">
     <a class="flow-card-link" href="./reader.html?type=quote&id=${encodeURIComponent(q.id)}">
-      <div class="flow-card-top"><div class="flow-tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>${source?`<span class="flow-source">${esc(source)}</span>`:''}</div>
+      <div class="flow-card-top"><div class="flow-tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>${source?`<span class="flow-source"><small>出处</small><span>${esc(source)}</span></span>`:''}</div>
       <blockquote>${highlight(q.content,3)}</blockquote>
     </a>
     <div class="flow-card-bottom"><button class="flow-likes ${liked?'liked':''}" type="button" data-like-id="${esc(q.id)}" aria-label="${liked?'取消喜欢':'喜欢'}" aria-pressed="${liked}"><i data-lucide="heart"></i><span data-like-count>${likes}</span></button><strong>${esc(q.author||'来自网络')}</strong></div>
@@ -111,11 +111,9 @@ function setupTrafficMotion(){
     const track=$('.lane-track',lane),set=$('.lane-set',lane); if(!track||!set)return;
     $$('.lane-set[aria-hidden="true"]',track).forEach(el=>el.remove()); lane.classList.remove('is-moving','is-static'); track.style.removeProperty('--distance'); track.style.removeProperty('--duration');
     track.getBoundingClientRect(); const available=lane.clientWidth,contentWidth=set.scrollWidth;
-    const cardCount=set.children.length;
-    const shouldMove=cardCount>=4 && contentWidth>available*.82;
-    if(!shouldMove){lane.classList.add('is-static');return;}
-    const copies=contentWidth>available?1:2;
-    for(let i=0;i<copies;i++){const clone=set.cloneNode(true); clone.setAttribute('aria-hidden','true'); clone.querySelectorAll('a,button').forEach(el=>el.setAttribute('tabindex','-1')); track.appendChild(clone);}
+    if(contentWidth<=available-8){lane.classList.add('is-static');return;}
+    const clone=set.cloneNode(true); clone.setAttribute('aria-hidden','true'); clone.querySelectorAll('a,button').forEach(el=>el.setAttribute('tabindex','-1')); track.appendChild(clone);
+    // 恢复 v0.9.1 的车流速度：桌面约 28px/s，移动端约 22px/s。
     const pxPerSecond=innerWidth<700?22:28; const duration=Math.max(34,Math.min(88,contentWidth/pxPerSecond));
     track.style.setProperty('--distance',`${contentWidth}px`); track.style.setProperty('--duration',`${duration+(laneIndex%3)*4}s`); lane.classList.add('is-moving');
   }); icons();

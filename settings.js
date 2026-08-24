@@ -4,7 +4,7 @@
   const defaults = {
     theme: 'system',
     textSize: 'standard',
-    readingFont: 'serif',
+    readingFont: 'system',
     siteFont: 'system',
     motion: 'standard',
     typewriter: true,
@@ -17,6 +17,9 @@
     const legacy = localStorage.getItem(LEGACY_THEME);
     if (legacy === 'light' || legacy === 'dark') saved.theme = legacy;
   }
+  // v0.9.2 以前的阅读字体值继续兼容，并统一成新的选项命名。
+  if (saved.readingFont === 'serif') saved.readingFont = 'system';
+  if (saved.readingFont === 'sans') saved.readingFont = 'noto-sans';
   let state = { ...defaults, ...saved };
   const media = matchMedia('(prefers-color-scheme: dark)');
 
