@@ -4,6 +4,16 @@ const KEYWORDS = window.SANQIAN_KEYWORDS;
 const LIKE_KEY = 'sanqian-reader-likes-v2';
 const HOME_STATE_KEY = 'sanqian-home-state-v2';
 const KIND_COLOR = { quote: '#6788d6', network: '#c97867' };
+const HERO_PALETTES = [
+  ['#6f63d8','#c05b99','#e38a5c'],
+  ['#3f79c7','#48a0a0','#d49b45'],
+  ['#8a56b8','#d56775','#e0a34f'],
+  ['#4f78b8','#7964c9','#cf6f8d'],
+  ['#3d8d7a','#69a45e','#d69a4d'],
+  ['#b35d77','#d87962','#c19a4c'],
+  ['#586bd1','#8c63c7','#d45f72'],
+  ['#377fa0','#6573c9','#aa65b5']
+];
 const TAG_ORDER = ['生活','成长','思想','勇气','社会','文学','教育','幽默','时间'];
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -87,7 +97,40 @@ function seededRandom(seed){ let s=Math.abs(Number(seed)||1)%2147483647||1; retu
 function shuffled(items,seed){ const out=[...items],r=seededRandom(seed); for(let i=out.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[out[i],out[j]]=[out[j],out[i]];} return out; }
 function quoteWindowSize(){ return innerWidth<640?22:innerWidth<1000?34:48; }
 function cardWidth(q,idx){ const n=String(q.content||'').length; if(innerWidth<640)return n>90?326:286+(idx%3)*14; if(n>150)return 490; if(n>75)return 420+(idx%2)*18; return 330+(idx%4)*22; }
-function laneCount(items){ const count=items.length; if(count<=7)return 1; if(count<=13)return 2; return innerWidth<640?2:3; }
+function laneGap(){ return innerWidth<700?9:12; }
+function estimatedTrackWidth(items){
+  return items.reduce((sum,q,i)=>sum+cardWidth(q,i),0)+Math.max(0,items.length-1)*laneGap();
+}
+function laneCount(items){
+  if(items.length<=1)return 1;
+  const viewport=Math.max(320,document.documentElement.clientWidth||innerWidth||1200);
+  const total=estimatedTrackWidth(items);
+  const maxLanes=innerWidth<640?2:3;
+  // 先保证每一层都足够长、能够形成真正的横向浏览，再考虑增加层数。
+  const targetWidth=viewport*(innerWidth<640?1.12:1.28);
+  const minCardsPerLane=innerWidth<640?4:6;
+  const byWidth=Math.max(1,Math.floor(total/targetWidth));
+  const byCount=Math.max(1,Math.floor(items.length/minCardsPerLane));
+  return Math.max(1,Math.min(maxLanes,byWidth,byCount));
+}
+function splitIntoLanes(items,count){
+  if(count<=1)return [[...items]];
+  const lanes=Array.from({length:count},()=>[]), widths=Array(count).fill(0), gap=laneGap();
+  items.forEach((q,i)=>{
+    let target=0;
+    for(let n=1;n<count;n++)if(widths[n]<widths[target])target=n;
+    lanes[target].push(q);
+    widths[target]+=cardWidth(q,i)+gap;
+  });
+  return lanes.filter(Boolean).filter(lane=>lane.length);
+}
+function applyHeroPalette(){
+  const title=$('#siteTitle'); if(!title)return;
+  const palette=HERO_PALETTES[Math.floor(Math.random()*HERO_PALETTES.length)];
+  title.style.setProperty('--hero-a',palette[0]);
+  title.style.setProperty('--hero-b',palette[1]);
+  title.style.setProperty('--hero-c',palette[2]);
+}
 function sourceLabel(source){ const s=String(source||'').trim(); return /^(网络|来源网络|网络观点)$/.test(s)?'':s; }
 function highlight(text,limit=3){ return KEYWORDS?.toHTML?.(text,{limit,salt:text}) ?? esc(text); }
 function itemActions(type,id){ return `<div class="item-actions"><button type="button" data-action="edit" data-type="${type}" data-id="${esc(id)}" aria-label="编辑"><i data-lucide="pencil"></i></button><button class="danger" type="button" data-action="delete" data-type="${type}" data-id="${esc(id)}" aria-label="删除"><i data-lucide="trash-2"></i></button></div>`; }
@@ -121,7 +164,7 @@ function setupTrafficMotion(){
 function renderTraffic(){
   const root=$('#trafficStage'),all=filteredQuotes(),limit=Math.min(quoteWindowSize(),all.length),windowItems=shuffled(all,state.seed).slice(0,limit); $('#quoteResultMeta').textContent=`${windowItems.length} / ${all.length}`;
   if(!all.length){root.className='traffic-stage empty';root.textContent='暂无内容';return;}
-  root.className='traffic-stage'; const count=laneCount(windowItems),lanes=Array.from({length:count},()=>[]); windowItems.forEach((q,i)=>lanes[i%count].push(q));
+  root.className='traffic-stage'; const count=laneCount(windowItems),lanes=splitIntoLanes(windowItems,count);
   root.innerHTML=lanes.map((lane,laneIndex)=>{const dir=((state.seed+laneIndex*13)%2===0)?'left':'right';return `<div class="traffic-lane" style="--lane-index:${laneIndex}" data-direction="${dir}"><div class="lane-track"><div class="lane-set">${lane.map((q,i)=>quoteCard(q,laneIndex*20+i)).join('')}</div></div></div>`}).join('');
   requestAnimationFrame(()=>requestAnimationFrame(setupTrafficMotion));
 }
@@ -207,6 +250,7 @@ function bindUI(){
   window.addEventListener('scroll',()=>$('#topbar')?.classList.toggle('scrolled',scrollY>4),{passive:true}); window.addEventListener('pagehide',persistHomeState); bindActions();
 }
 async function init(){
+  applyHeroPalette();
   await reloadRecords(); window.SANQIAN_SETTINGS?.apply(); bindUI(); syncThemeButton(); refreshStats();
   if(state.search) $('#searchInput').value=state.search;
   const hash=location.hash.slice(1); const initialView=['quote','image','article'].includes(hash)?hash:(restoredHomeState?.view||'quote'); setView(initialView,false);
