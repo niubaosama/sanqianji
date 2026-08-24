@@ -3,10 +3,12 @@ const STORE=window.SANQIAN_STORE;
 const KEYWORDS=window.SANQIAN_KEYWORDS;
 const KIND_COLOR={quote:'#6788d6',network:'#c97867'};
 const LIKE_KEY='sanqian-reader-likes-v2';
+const BROWSE_KEY='sanqian-reader-browse-mode-v1';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(v='')=>String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 const params=new URLSearchParams(location.search);
 let type=params.get('type')==='article'?'article':'quote',items=[],records=[],index=0,typingTimer=null,transitioning=false,wheelLocked=false,touchStartY=0,touchStartX=0;
+let browseMode=localStorage.getItem(BROWSE_KEY)==='random'?'random':'sequence';
 let likedIds=(()=>{try{return new Set(JSON.parse(localStorage.getItem(LIKE_KEY)||'[]').map(String))}catch(_){return new Set()}})();
 const plural=t=>t==='article'?'articles':'quotes';
 
@@ -55,10 +57,14 @@ function typeQuote(text){
   typingTimer=setTimeout(step,Math.max(50,120*opt.speed));
 }
 function setQuoteLength(card,text){const n=String(text||'').length;card.classList.toggle('is-long',n>82);card.classList.toggle('is-very-long',n>210);card.scrollTop=0}
-function setDockPosition(ratio){const pct=Math.max(0,Math.min(100,Math.round((ratio||0)*100)));$('#readerPosition').textContent=`浏览位置 ${pct}%`}
+function syncBrowseMode(){
+  const b=$('#browseMode'); if(!b)return;
+  const random=browseMode==='random'; b.innerHTML=`<i data-lucide="${random?'shuffle':'repeat-2'}"></i><span>${random?'随机':'顺序'}</span>`;
+  b.setAttribute('aria-label',`当前${random?'随机':'顺序'}浏览，点击切换`); icons();
+}
+function toggleBrowseMode(){browseMode=browseMode==='random'?'sequence':'random';try{localStorage.setItem(BROWSE_KEY,browseMode)}catch(_){}syncBrowseMode()}
 function updateItemPosition(){
-  if(type==='quote')setDockPosition(items.length?((index+1)/items.length):0);
-  $('#prevItem').disabled=index<=0; $('#nextItem').disabled=index>=items.length-1; $('#randomItem').disabled=items.length<=1;
+  const disabled=items.length<=1; $('#prevItem').disabled=disabled; $('#nextItem').disabled=disabled; $('#browseMode').disabled=disabled; syncBrowseMode();
 }
 function fillQuote(q){
   document.body.classList.remove('article-mode'); $$('.quote-only').forEach(el=>el.classList.remove('hidden')); $('#articleReader').classList.add('hidden');
@@ -73,23 +79,21 @@ function fillArticle(a){
   stopTyping(); document.body.classList.add('article-mode'); $$('.quote-only').forEach(el=>el.classList.add('hidden')); $('#quoteReader').classList.add('hidden'); const article=$('#articleReader'); article.classList.remove('hidden');
   $('#articleReaderSource').textContent=a.source||''; $('#articleReaderTitle').textContent=a.title||'无题'; $('#articleReaderSummary').textContent=a.summary||''; $('#articleReaderSummary').classList.toggle('hidden',!a.summary); $('#articleReaderAuthor').textContent=a.author||'来自网络';
   $('#articleReaderDate').textContent=a.createdAt?new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(a.createdAt)):''; $('#articleReaderBody').innerHTML=paragraphs(a.body); $('#articleReaderTags').innerHTML=(a.tags||[]).map(t=>`<span>${esc(t)}</span>`).join('');
-  history.replaceState(null,'',`./reader.html?type=article&id=${encodeURIComponent(a.id)}`); scrollTo(0,0); updateItemPosition(); updateArticleScrollPosition(); document.title=`${a.title||'文章'} · 叁仟雧`; icons();
+  history.replaceState(null,'',`./reader.html?type=article&id=${encodeURIComponent(a.id)}`); scrollTo(0,0); updateItemPosition(); document.title=`${a.title||'文章'} · 叁仟雧`; icons();
 }
 function fill(item){if(!item)return;type==='article'?fillArticle(item):fillQuote(item);$('#readerLoading').classList.add('hidden')}
-function goTo(target){if(transitioning||target<0||target>=items.length||target===index)return;transitioning=true;stopTyping();const active=type==='article'?$('#articleReader'):$('#quoteReader');active.classList.add('is-leaving');setTimeout(()=>{index=target;fill(items[index]);active.classList.remove('is-leaving');transitioning=false},150)}
-function previous(){goTo(index-1)}
-function next(){goTo(index+1)}
-function randomItem(){if(items.length<=1)return;let target=Math.floor(Math.random()*(items.length-1));if(target>=index)target+=1;goTo(target)}
-function updateArticleScrollPosition(){if(type!=='article')return;const max=Math.max(1,document.documentElement.scrollHeight-innerHeight),ratio=Math.max(0,Math.min(1,scrollY/max));setDockPosition(ratio)}
+function goTo(target){if(transitioning||!items.length)return;const normalized=((target%items.length)+items.length)%items.length;if(normalized===index)return;transitioning=true;stopTyping();const active=type==='article'?$('#articleReader'):$('#quoteReader');active.classList.add('is-leaving');setTimeout(()=>{index=normalized;fill(items[index]);active.classList.remove('is-leaving');transitioning=false},150)}
+function randomTarget(){if(items.length<=1)return index;let target=Math.floor(Math.random()*(items.length-1));if(target>=index)target+=1;return target}
+function previous(){browseMode==='random'?goTo(randomTarget()):goTo(index-1)}
+function next(){browseMode==='random'?goTo(randomTarget()):goTo(index+1)}
 function editCurrent(){if(!editModeEnabled())return;const item=items[index];if(!item)return;location.href=`./index.html?edit=${encodeURIComponent(type+':'+item.id)}#${type}`}
 async function deleteCurrent(){if(!editModeEnabled())return;const item=items[index];if(!item)return;const label=type==='quote'?'这条句子':'这篇文章';if(!confirm(`删除${label}？`))return;if(isSeed(type,item.id))await STORE.put({id:item.id,type,__deleted:true});else await STORE.remove(item.id);records=await STORE.getAll().catch(()=>[]);items=merged(type);if(!items.length){location.href=`./index.html#${type}`;return}index=Math.min(index,items.length-1);fill(items[index])}
 function bindTopbar(){
   $('#themeToggle').onclick=toggleTheme; $('#settingsToggle').onclick=()=>window.SANQIAN_SETTINGS?.openDialog(); $('#searchToggle').onclick=()=>location.href=`./index.html?search=1#${type}`; $('#openComposer').onclick=()=>location.href=`./index.html?compose=1&type=${type}#${type}`;
 }
 function bindReaderEvents(){
-  bindTopbar(); $('#prevItem').onclick=previous; $('#nextItem').onclick=next; $('#randomItem').onclick=randomItem; $('#replayTyping').onclick=()=>{if(type==='quote'&&items[index])typeQuote(items[index].content||'')}; $('#readerLike').onclick=toggleCurrentLike; $('#readerEdit').onclick=editCurrent; $('#readerDelete').onclick=deleteCurrent; $('#articleEdit').onclick=editCurrent; $('#articleDelete').onclick=deleteCurrent;
+  bindTopbar(); $('#prevItem').onclick=previous; $('#nextItem').onclick=next; $('#browseMode').onclick=toggleBrowseMode; $('#replayTyping').onclick=()=>{if(type==='quote'&&items[index])typeQuote(items[index].content||'')}; $('#readerLike').onclick=toggleCurrentLike; $('#readerEdit').onclick=editCurrent; $('#readerDelete').onclick=deleteCurrent; $('#articleEdit').onclick=editCurrent; $('#articleDelete').onclick=deleteCurrent;
   document.addEventListener('sanqian-settings-change',()=>{syncThemeButton();if(type==='quote'&&items[index]){const cfg=window.SANQIAN_SETTINGS?.get?.()||{};if(cfg.typewriter===false){stopTyping();renderHighlightedQuote(items[index].content||'')}}});
-  window.addEventListener('scroll',updateArticleScrollPosition,{passive:true});
   window.addEventListener('wheel',e=>{if(type!=='quote'||wheelLocked||transitioning||Math.abs(e.deltaY)<18)return;const card=$('#quoteReader'),scrollable=card.scrollHeight>card.clientHeight+2;if(scrollable){const atTop=card.scrollTop<=1,atBottom=card.scrollTop+card.clientHeight>=card.scrollHeight-1;if((e.deltaY>0&&!atBottom)||(e.deltaY<0&&!atTop))return}wheelLocked=true;e.deltaY>0?next():previous();setTimeout(()=>wheelLocked=false,560)},{passive:true});
   window.addEventListener('keydown',e=>{if(e.key==='Escape'){location.href='./index.html#'+type;return}if(type==='article'){if(e.key==='ArrowLeft')previous();if(e.key==='ArrowRight')next();return}if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();previous()}});
   window.addEventListener('touchstart',e=>{if(type!=='quote')return;touchStartY=e.changedTouches[0].clientY;touchStartX=e.changedTouches[0].clientX},{passive:true});

@@ -18,8 +18,8 @@
     <article class="reader-content reader-quote hidden" id="quoteReader">
       <blockquote id="readerQuote"><span id="readerTyping"></span></blockquote>
       <footer class="reader-meta">
-        <div class="reader-author-block"><strong id="readerAuthor"></strong><div class="reader-tags" id="readerTags"></div></div>
-        <div class="reader-meta-actions"><button class="reader-like" id="readerLike" type="button" aria-label="喜欢"><i data-lucide="heart"></i><b id="readerLikes">0</b></button><button class="reader-maintain" id="readerEdit" type="button" aria-label="编辑"><i data-lucide="pencil"></i></button><button class="reader-maintain danger" id="readerDelete" type="button" aria-label="删除"><i data-lucide="trash-2"></i></button></div>
+        <div class="reader-meta-actions"><button class="reader-like" id="readerLike" type="button" aria-label="喜欢"><i data-lucide="heart"></i><b id="readerLikes">0</b></button></div>
+        <div class="reader-signature"><div class="reader-author-block"><strong id="readerAuthor"></strong><div class="reader-tags" id="readerTags"></div></div><div class="reader-maintenance-actions"><button class="reader-maintain" id="readerEdit" type="button" aria-label="编辑"><i data-lucide="pencil"></i></button><button class="reader-maintain danger" id="readerDelete" type="button" aria-label="删除"><i data-lucide="trash-2"></i></button></div></div>
       </footer>
     </article>
     <article class="article-reader hidden" id="articleReader">
@@ -29,7 +29,7 @@
   </main>
   <nav class="reader-dock" id="readerDock" aria-label="阅读控制">
     <button class="dock-nav dock-prev" id="prevItem" type="button" aria-label="上一条"><i data-lucide="arrow-left"></i><span>上一条</span></button>
-    <div class="dock-center"><button class="dock-random" id="randomItem" type="button"><i data-lucide="shuffle"></i><span>随机</span></button><span class="dock-separator" aria-hidden="true">·</span><span class="dock-position" id="readerPosition">浏览位置 0%</span></div>
+    <div class="dock-center"><span class="dock-separator" aria-hidden="true">·</span><button class="dock-mode" id="browseMode" type="button" aria-label="切换浏览模式"><i data-lucide="repeat-2"></i><span>顺序</span></button><span class="dock-separator" aria-hidden="true">·</span></div>
     <button class="dock-nav dock-next" id="nextItem" type="button" aria-label="下一条"><span>下一条</span><i data-lucide="arrow-right"></i></button>
   </nav>
   <div id="settingsMount"></div>

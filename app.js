@@ -23,6 +23,18 @@ function toggleTheme(){ window.SANQIAN_SETTINGS?.toggleTheme(); syncThemeButton(
 function editModeEnabled(){ return window.SANQIAN_SETTINGS?.get?.().editMode === true; }
 function likedIds(){ try { return new Set(JSON.parse(localStorage.getItem(LIKE_KEY)||'[]').map(String)); } catch(_){ return new Set(); } }
 function displayLikes(q){ return likedIds().has(String(q.id)) ? 1 : 0; }
+function saveLikes(ids){ try { localStorage.setItem(LIKE_KEY, JSON.stringify([...ids])); } catch(_){} }
+function toggleCardLike(button){
+  const id=String(button?.dataset.likeId||''); if(!id)return;
+  const ids=likedIds(), liked=ids.has(id);
+  liked?ids.delete(id):ids.add(id); saveLikes(ids);
+  const next=!liked;
+  $$('[data-like-id]').filter(el=>String(el.dataset.likeId)===id).forEach(el=>{
+    el.classList.toggle('liked',next); el.setAttribute('aria-pressed',String(next)); el.setAttribute('aria-label',next?'取消喜欢':'喜欢');
+    const count=el.querySelector('[data-like-count]'); if(count)count.textContent=next?'1':'0';
+  });
+  button.classList.remove('like-pop'); requestAnimationFrame(()=>button.classList.add('like-pop'));
+}
 
 function merged(type){
   const items=STORE.merge(DATA[plural(type)] || [], state.records, type);
@@ -63,12 +75,14 @@ function quoteCard(q,idx){
   const source=sourceLabel(q.source);
   const tags=(q.tags||[]).slice(0,2);
   const likes=displayLikes(q);
+  const liked=likes>0;
   return `<article class="flow-card" style="--card-width:${cardWidth(q,idx)}px;--kind:${color}">
     <a class="flow-card-link" href="./reader.html?type=quote&id=${encodeURIComponent(q.id)}">
       <div class="flow-card-top"><div class="flow-tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>${source?`<span class="flow-source">${esc(source)}</span>`:''}</div>
       <blockquote>${highlight(q.content,3)}</blockquote>
-      <div class="flow-card-bottom"><strong>${esc(q.author||'来自网络')}</strong><span class="flow-likes"><i data-lucide="heart"></i>${likes}</span></div>
-    </a>${itemActions('quote',q.id)}
+    </a>
+    <div class="flow-card-bottom"><button class="flow-likes ${liked?'liked':''}" type="button" data-like-id="${esc(q.id)}" aria-label="${liked?'取消喜欢':'喜欢'}" aria-pressed="${liked}"><i data-lucide="heart"></i><span data-like-count>${likes}</span></button><strong>${esc(q.author||'来自网络')}</strong></div>
+    ${itemActions('quote',q.id)}
   </article>`;
 }
 function setupTrafficMotion(){
@@ -156,7 +170,7 @@ async function deleteItem(type,id){
   if(isSeed(type,id))await STORE.put({id:item.id,type,__deleted:true}); else await STORE.remove(item.id); const url=state.objectUrls.get(item.id);if(url){URL.revokeObjectURL(url);state.objectUrls.delete(item.id);} await reloadRecords(); renderCurrent(); showToast('已删除');
 }
 function bindActions(){
-  document.addEventListener('click',e=>{const btn=e.target.closest('[data-action]');if(!btn)return;e.preventDefault();e.stopPropagation();if(!editModeEnabled())return;const type=btn.dataset.type,id=btn.dataset.id;if(btn.dataset.action==='edit'){const item=findItem(type,id);if(item)openComposer(type,item);}if(btn.dataset.action==='delete')deleteItem(type,id);});
+  document.addEventListener('click',e=>{const like=e.target.closest('[data-like-id]');if(like){e.preventDefault();e.stopPropagation();toggleCardLike(like);return;}const btn=e.target.closest('[data-action]');if(!btn)return;e.preventDefault();e.stopPropagation();if(!editModeEnabled())return;const type=btn.dataset.type,id=btn.dataset.id;if(btn.dataset.action==='edit'){const item=findItem(type,id);if(item)openComposer(type,item);}if(btn.dataset.action==='delete')deleteItem(type,id);});
 }
 function bindUI(){
   $$('[data-nav-view]').forEach(a=>a.addEventListener('click',e=>{e.preventDefault();setView(a.dataset.navView);}));
