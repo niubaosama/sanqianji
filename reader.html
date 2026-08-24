@@ -2,20 +2,47 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#151717" />
   <title>三千集 · 沉浸阅读</title>
-  <link rel="stylesheet" href="./reader.css" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
-  <a href="./index.html" class="back-button" id="backButton" aria-label="返回">←</a>
-  <div class="loading" id="loading"><div class="loader"></div>加载中...</div>
-  <div class="error hidden" id="error">加载内容失败<br><small style="margin-top:8px">请返回首页重试</small></div>
-  <div id="quotesContainer" style="height:100%;width:100%;position:relative" class="hidden"></div>
-  <div class="bottom-navigation" id="bottomNavigation">
-    <div class="page-number" id="pageNumber">1 / 1</div>
-    <div class="progress-container"><div class="progress-indicators" id="progressIndicators"></div></div>
-    <div class="scroll-indicator">⌄</div>
-  </div>
+<body class="reader-page">
+  <div class="reader-bg" id="readerBg" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="reader-grain" aria-hidden="true"></div>
+
+  <header class="reader-header" id="readerHeader">
+    <a class="reader-brand" href="./index.html"><span>三千</span><strong>三千集</strong></a>
+    <div class="reader-header-actions">
+      <button class="reader-quiet-btn" id="replayTyping" type="button">重播打字</button>
+      <a class="reader-close" href="./index.html" aria-label="返回首页">×</a>
+    </div>
+  </header>
+
+  <main class="reader-stage" id="readerStage">
+    <div class="reader-loading" id="readerLoading">正在翻开这一页…</div>
+    <article class="reader-content hidden" id="readerContent">
+      <div class="reader-kicker"><span id="readerCategory"></span><span class="dot">·</span><span id="readerSource"></span></div>
+      <div class="reader-quote-mark">“</div>
+      <blockquote id="readerQuote"><span id="readerTyping"></span><span class="type-caret" id="typeCaret"></span></blockquote>
+      <footer class="reader-meta">
+        <div><strong id="readerAuthor"></strong><div class="reader-tags" id="readerTags"></div></div>
+        <button class="reader-like" id="readerLike" type="button"><span>♡</span><b id="readerLikes">0</b></button>
+      </footer>
+    </article>
+  </main>
+
+  <nav class="reader-dock" id="readerDock" aria-label="阅读控制">
+    <button id="prevQuote" aria-label="上一条">←</button>
+    <div class="reader-progress-wrap">
+      <div class="reader-progress-meta"><span id="readerIndex">01</span><span id="readerTotal">71</span></div>
+      <button class="reader-progress-track" id="progressTrack" aria-label="阅读进度"><i id="readerProgress"></i></button>
+      <div class="reader-hint">滚轮 / 滑动 / 方向键</div>
+    </div>
+    <button id="nextQuote" aria-label="下一条">→</button>
+  </nav>
+
+  <script src="./content.js"></script>
   <script src="./reader.js"></script>
 </body>
 </html>

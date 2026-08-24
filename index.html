@@ -2,143 +2,131 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width,initial-scale=1" />
-  <meta name="theme-color" content="#F9FAFB" />
-  <title>三千集 · 句子与画面</title>
-  <meta name="description" content="三千集：公开收录值得被看见的句子、片段与画面。" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#f4f2ed" />
+  <title>三千集 · 值得被看见的内容</title>
+  <meta name="description" content="三千集：公开收录值得被看见、被记住、被再次分享的句子与画面。" />
   <link rel="stylesheet" href="./styles.css" />
 </head>
-<body>
-  <header class="site-header" id="navbar">
-    <div class="container header-inner">
-      <a class="brand" href="./index.html">
-        <span class="brand-icon">❞</span>
-        <strong>三千集</strong>
-        <small>SANQIAN COLLECTION</small>
-      </a>
+<body class="home-page">
+  <header class="topbar" id="topbar">
+    <a class="brand" href="./index.html" aria-label="三千集首页">
+      <span class="brand-mark">三千</span>
+      <span class="brand-name">三千集</span>
+    </a>
 
-      <label class="search-wrap">
-        <input id="searchInput" type="search" placeholder="搜索内容、作者、来源或标签..." autocomplete="off" />
-        <span class="search-icon">⌕</span>
-      </label>
+    <nav class="view-switch" aria-label="内容视图">
+      <button class="view-btn active" data-view="quote">句子</button>
+      <button class="view-btn" data-view="image">图片</button>
+    </nav>
 
-      <nav class="header-actions" aria-label="内容类型">
-        <button class="mode-btn active" data-view="quote">句子</button>
-        <button class="mode-btn" data-view="image">图片</button>
-        <button class="collect-btn" id="openComposer">＋ 收录</button>
-      </nav>
+    <div class="top-actions">
+      <button class="icon-btn" id="searchToggle" aria-label="搜索">⌕</button>
+      <button class="primary-btn" id="openComposer">＋ 收录</button>
     </div>
   </header>
 
-  <main>
-    <div class="container">
-      <section class="library-head">
-        <div>
-          <h1 id="sectionTitle">精选内容</h1>
-          <p id="sectionDescription">共收录 <strong id="totalCount">0</strong> 条句子 · 点击卡片进入沉浸阅读</p>
-        </div>
-        <label class="sort-block">排序：
-          <select id="sortSelect" class="sort-select">
-            <option value="newest">最新</option>
-            <option value="mostLiked">最多点赞</option>
-            <option value="random">随机</option>
-          </select>
-        </label>
-      </section>
-
-      <section class="category-row" id="quoteCategories" aria-label="句子分类">
-        <button class="category-btn active" data-category="all">全部</button>
-        <button class="category-btn" data-category="hot">热评</button>
-        <button class="category-btn" data-category="god">神评</button>
-        <button class="category-btn" data-category="famous">名言</button>
-        <button class="category-btn" data-category="insight">见解</button>
-        <button class="category-btn" data-category="tucao">吐槽</button>
-        <button class="category-btn" data-category="long">长段</button>
-      </section>
-
-      <section class="category-row image-categories hidden" id="imageCategories" aria-label="图片标签"></section>
-
-      <div id="loading" class="status-box"><div class="loader"></div>加载中...</div>
-      <div id="emptyState" class="status-box hidden">没有找到符合条件的内容。</div>
-      <div id="quoteGrid" class="quote-grid hidden"></div>
-      <div id="imageFlow" class="image-flow hidden"></div>
-      <div id="noMore" class="no-more hidden">✓ 已经到底啦，没有更多内容了</div>
+  <aside class="search-panel" id="searchPanel" aria-hidden="true">
+    <div class="search-panel-inner">
+      <span>⌕</span>
+      <input id="searchInput" type="search" placeholder="搜索内容、作者、来源、标签…" autocomplete="off" />
+      <button id="clearSearch" type="button">清除</button>
     </div>
+  </aside>
+
+  <main>
+    <section class="hero" id="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">SANQIAN COLLECTION · 公开内容集</p>
+        <h1>那些值得被<br><em>再次看见</em>的内容。</h1>
+        <p class="hero-intro">句子、片段、评论与画面。收录不是终点，让它们继续流动才是。</p>
+      </div>
+      <div class="hero-side">
+        <div class="stat"><strong id="quoteStat">71</strong><span>句收录</span></div>
+        <div class="stat"><strong id="imageStat">0</strong><span>张画面</span></div>
+        <button class="shuffle-btn" id="shuffleButton"><span>↝</span> 换一批流向</button>
+      </div>
+    </section>
+
+    <section class="toolbar" id="quoteToolbar">
+      <div class="filter-strip" id="quoteCategories">
+        <button class="filter-chip active" data-category="all">全部</button>
+        <button class="filter-chip" data-category="hot">热评</button>
+        <button class="filter-chip" data-category="god">神评</button>
+        <button class="filter-chip" data-category="famous">名言</button>
+        <button class="filter-chip" data-category="insight">见解</button>
+        <button class="filter-chip" data-category="tucao">吐槽</button>
+        <button class="filter-chip" data-category="long">长段</button>
+      </div>
+      <div class="result-meta"><span id="quoteResultCount">0</span> 条正在流动</div>
+    </section>
+
+    <section class="traffic-stage" id="trafficStage" aria-live="polite"></section>
+
+    <section class="image-section hidden" id="imageSection">
+      <div class="image-head">
+        <div>
+          <p class="eyebrow">IMAGE FLOW</p>
+          <h2>画面也有自己的句读。</h2>
+        </div>
+        <div class="filter-strip image-filter-strip" id="imageTags"></div>
+      </div>
+      <div class="image-grid" id="imageGrid"></div>
+      <div class="empty-state hidden" id="imageEmpty">暂时没有符合条件的图片。</div>
+    </section>
   </main>
 
-  <footer>
-    <div class="container footer-inner">
-      <div class="footer-brand"><span style="color:#3B82F6">❞</span> 三千集</div>
-      <p>收集值得被看见的句子与画面，让喜欢的内容继续流动。</p>
-      <small>三千集 v0.2 · PUBLIC COLLECTION PROTOTYPE</small>
-    </div>
+  <footer class="site-footer">
+    <div><strong>三千集</strong><span>把值得的内容，再送到人眼前。</span></div>
+    <small>v0.3 · PUBLIC COLLECTION</small>
   </footer>
-
-  <button class="back-to-top" id="backToTop" aria-label="返回顶部">↑</button>
 
   <dialog class="composer" id="composer">
     <form class="composer-card" id="composerForm">
-      <div class="composer-head">
-        <div>
-          <h2>收录到三千集</h2>
-          <p>句子与图片属于同一个公开内容项目，但采用两种不同的展示方式。</p>
-        </div>
+      <header class="composer-head">
+        <div><p class="eyebrow">ADD TO COLLECTION</p><h2>收录新的内容</h2></div>
         <button class="close-btn" id="closeComposer" type="button" aria-label="关闭">×</button>
-      </div>
+      </header>
 
-      <div class="type-switch">
+      <div class="segmented">
         <label><input type="radio" name="type" value="quote" checked><span>句子</span></label>
         <label><input type="radio" name="type" value="image"><span>图片</span></label>
       </div>
 
-      <div class="form-grid" id="quoteFields">
-        <label class="field"><span>内容 *</span><textarea name="content" rows="5" placeholder="写下句子、评论、见解或一段内容……"></textarea></label>
-        <div class="two-col">
-          <label class="field"><span>作者 / 说话的人</span><input name="author" placeholder="匿名网友" /></label>
-          <label class="field"><span>来源</span><input name="quoteSource" placeholder="书、电影、评论区……" /></label>
+      <div id="quoteFields" class="form-stack">
+        <label class="field"><span>内容 *</span><textarea name="content" rows="6" placeholder="写下一段值得被看见的内容…"></textarea></label>
+        <div class="form-row">
+          <label class="field"><span>作者</span><input name="author" placeholder="未署名" /></label>
+          <label class="field"><span>来源</span><input name="quoteSource" placeholder="书、电影、评论区…" /></label>
         </div>
-        <label class="field"><span>分类</span>
-          <select name="category">
-            <option value="hot">热评</option><option value="god">神评</option><option value="famous">名言</option>
-            <option value="insight" selected>见解</option><option value="tucao">吐槽</option><option value="long">长段</option>
-          </select>
-        </label>
+        <label class="field"><span>分类</span><select name="category"><option value="hot">热评</option><option value="god">神评</option><option value="famous">名言</option><option value="insight" selected>见解</option><option value="tucao">吐槽</option><option value="long">长段</option></select></label>
       </div>
 
-      <div class="form-grid hidden" id="imageFields">
+      <div id="imageFields" class="form-stack hidden">
         <label class="upload-zone">
           <input id="imageInput" type="file" accept="image/*" />
-          <div class="upload-placeholder" id="uploadPlaceholder"><span class="upload-plus">＋</span><strong>选择一张图片</strong><small>JPG / PNG / WEBP / GIF</small></div>
+          <div id="uploadPlaceholder"><strong>＋</strong><span>选择一张图片</span><small>JPG / PNG / WEBP / GIF</small></div>
           <img id="imagePreview" class="hidden" alt="图片预览" />
         </label>
-        <label class="field"><span>图片旁注</span><textarea name="caption" rows="3" placeholder="可以写一句说明，也可以留空。"></textarea></label>
-        <label class="field"><span>来源</span><input name="imageSource" placeholder="作者、网站、地点……" /></label>
+        <label class="field"><span>图片旁注</span><textarea name="caption" rows="3" placeholder="一句说明，也可以留空。"></textarea></label>
+        <label class="field"><span>来源</span><input name="imageSource" placeholder="作者、网站、地点…" /></label>
       </div>
 
-      <label class="field" style="margin-top:12px"><span>标签</span><input name="tags" placeholder="用逗号分隔，例如：人生, 阅读, 光影" /></label>
-
-      <div class="composer-foot">
-        <p>v0.2 仍是静态原型：你新增的内容会保存在当前浏览器。正式公开发布时，需要接入云数据库与图片存储，才能让所有访客看到同一份内容。</p>
-        <button class="save-btn" type="submit">保存</button>
-      </div>
+      <label class="field"><span>标签</span><input name="tags" placeholder="用逗号分隔，例如：人生, 阅读, 光影" /></label>
+      <footer class="composer-foot"><p>当前仍为静态原型，新增内容保存在本机浏览器；后续可接云端成为真正的公开内容库。</p><button class="save-btn" type="submit">保存到三千集</button></footer>
     </form>
   </dialog>
 
   <dialog class="lightbox" id="lightbox">
     <div class="lightbox-shell">
-      <div class="lightbox-stage"><img id="lightboxImage" alt="三千集图片" /></div>
-      <aside class="lightbox-side">
-        <button class="lightbox-close" id="closeLightbox" aria-label="关闭">×</button>
-        <div class="lightbox-copy">
-          <h3 id="lightboxCaption"></h3>
-          <p id="lightboxSource"></p>
-          <div class="lightbox-tags" id="lightboxTags"></div>
-        </div>
-      </aside>
+      <button class="lightbox-close" id="closeLightbox" aria-label="关闭">×</button>
+      <figure><img id="lightboxImage" alt="三千集图片" /></figure>
+      <div class="lightbox-meta"><p id="lightboxCaption"></p><small id="lightboxSource"></small><div id="lightboxTags"></div></div>
     </div>
   </dialog>
 
   <div class="toast" id="toast"></div>
+  <script src="./content.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>
