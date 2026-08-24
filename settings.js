@@ -5,6 +5,7 @@
     theme: 'system',
     textSize: 'standard',
     readingFont: 'serif',
+    siteFont: 'system',
     motion: 'standard',
     typewriter: true,
     typingSpeed: 'standard',
@@ -30,6 +31,7 @@
     root.dataset.theme = resolvedTheme();
     root.dataset.textSize = state.textSize;
     root.dataset.readingFont = state.readingFont;
+    root.dataset.siteFont = state.siteFont;
     root.dataset.motion = state.motion;
     root.dataset.editMode = state.editMode ? 'on' : 'off';
     localStorage.setItem(LEGACY_THEME, root.dataset.theme);

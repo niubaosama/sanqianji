@@ -28,7 +28,8 @@
       <div class="settings-list">
         <label class="setting-row"><span><b>外观</b><small>跟随系统或固定主题</small></span><select data-setting="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
         <label class="setting-row"><span><b>字号</b><small>影响列表与阅读正文</small></span><select data-setting="textSize"><option value="compact">较小</option><option value="standard">标准</option><option value="large">较大</option></select></label>
-        <label class="setting-row"><span><b>阅读字体</b><small>句子与文章正文</small></span><select data-setting="readingFont"><option value="serif">宋体 / 衬线</option><option value="sans">黑体 / 无衬线</option></select></label>
+        <label class="setting-row"><span><b>全站字体</b><small>导航、标签、按钮与说明文字</small></span><select data-setting="siteFont"><option value="system">系统默认</option><option value="noto-sans">思源黑体</option><option value="wenkai">霞鹜文楷</option><option value="noto-serif">思源宋体</option></select></label>
+        <label class="setting-row"><span><b>阅读字体</b><small>句子与文章正文</small></span><select data-setting="readingFont"><option value="serif">思源宋体</option><option value="sans">思源黑体</option><option value="wenkai">霞鹜文楷</option><option value="xiaowei">站酷小薇</option><option value="brush">毛笔手写</option></select></label>
         <label class="setting-row"><span><b>动画</b><small>减少位移与氛围动画</small></span><select data-setting="motion"><option value="standard">标准</option><option value="reduced">减少</option></select></label>
         <label class="setting-row setting-switch"><span><b>打字机</b><small>进入句子时逐字显示</small></span><input type="checkbox" data-setting="typewriter"><i></i></label>
         <label class="setting-row"><span><b>打字速度</b><small>只影响打字机效果</small></span><select data-setting="typingSpeed"><option value="slow">慢</option><option value="standard">标准</option><option value="fast">快</option></select></label>

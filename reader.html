@@ -28,9 +28,9 @@
     </article>
   </main>
   <nav class="reader-dock" id="readerDock" aria-label="阅读控制">
-    <button class="dock-nav dock-prev" id="prevItem" type="button" aria-label="上一条"><i data-lucide="arrow-left"></i><span>上一条</span></button>
-    <div class="dock-center"><span class="dock-separator" aria-hidden="true">·</span><button class="dock-mode" id="browseMode" type="button" aria-label="切换浏览模式"><i data-lucide="repeat-2"></i><span>顺序</span></button><span class="dock-separator" aria-hidden="true">·</span></div>
-    <button class="dock-nav dock-next" id="nextItem" type="button" aria-label="下一条"><span>下一条</span><i data-lucide="arrow-right"></i></button>
+    <button class="dock-nav dock-prev" id="prevItem" type="button" aria-label="上一条"><span class="dock-nav-icon"><i data-lucide="chevron-left"></i></span><span>上一条</span></button>
+    <button class="dock-mode" id="browseMode" type="button" aria-label="切换浏览模式"><span class="dock-mode-glyph"><i data-lucide="list-ordered"></i></span><span class="dock-mode-copy"><small>浏览模式</small><strong>顺序浏览</strong></span><i class="dock-mode-swap" data-lucide="refresh-cw"></i></button>
+    <button class="dock-nav dock-next" id="nextItem" type="button" aria-label="下一条"><span>下一条</span><span class="dock-nav-icon"><i data-lucide="chevron-right"></i></span></button>
   </nav>
   <div id="settingsMount"></div>
   <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
