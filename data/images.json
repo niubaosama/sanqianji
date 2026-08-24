@@ -1,0 +1,9 @@
+{
+  "images": [
+    {"id":"img-seed-1","imageUrl":"assets/image-01.svg","caption":"被光照亮的一角，普通日子里也会有值得停下来的画面。","source":"三千集 · 示例图片","tags":["光影","日常"],"createdAt":"2026-08-20T09:00:00+08:00"},
+    {"id":"img-seed-2","imageUrl":"assets/image-02.svg","caption":"有些颜色不需要解释，看到的时候就已经记住。","source":"三千集 · 示例图片","tags":["色彩","灵感"],"createdAt":"2026-08-19T09:00:00+08:00"},
+    {"id":"img-seed-3","imageUrl":"assets/image-03.svg","caption":"路过、看见、收下。","source":"三千集 · 示例图片","tags":["街头","瞬间"],"createdAt":"2026-08-18T09:00:00+08:00"},
+    {"id":"img-seed-4","imageUrl":"assets/image-04.svg","caption":"画面先于语言抵达。","source":"三千集 · 示例图片","tags":["画面","收藏"],"createdAt":"2026-08-17T09:00:00+08:00"},
+    {"id":"img-seed-5","imageUrl":"assets/image-05.svg","caption":"留给以后再看的一帧。","source":"三千集 · 示例图片","tags":["记录","片段"],"createdAt":"2026-08-16T09:00:00+08:00"}
+  ]
+}

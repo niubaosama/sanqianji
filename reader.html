@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>三千集 · 沉浸阅读</title>
+  <link rel="stylesheet" href="./reader.css" />
+</head>
+<body>
+  <a href="./index.html" class="back-button" id="backButton" aria-label="返回">←</a>
+  <div class="loading" id="loading"><div class="loader"></div>加载中...</div>
+  <div class="error hidden" id="error">加载内容失败<br><small style="margin-top:8px">请返回首页重试</small></div>
+  <div id="quotesContainer" style="height:100%;width:100%;position:relative" class="hidden"></div>
+  <div class="bottom-navigation" id="bottomNavigation">
+    <div class="page-number" id="pageNumber">1 / 1</div>
+    <div class="progress-container"><div class="progress-indicators" id="progressIndicators"></div></div>
+    <div class="scroll-indicator">⌄</div>
+  </div>
+  <script src="./reader.js"></script>
+</body>
+</html>
