@@ -9,6 +9,7 @@
     siteFont: 'system',
     keywordLine: true,
     keywordThickness: 'standard',
+    cardSpeed: '100',
     motion: 'standard',
     typewriter: true,
     typingSpeed: 'standard',

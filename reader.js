@@ -37,24 +37,35 @@ function prepareHighlightedNodes(el,text){
   el.replaceChildren();
   const chars=[];
   for(const part of quoteSegments(text)){
-    const node=document.createTextNode('');
-    let mark=null;
-    if(part.keyword){mark=document.createElement('mark');mark.className='keyword-highlight';mark.dataset.hl=String(part.style??0);mark.appendChild(node);el.appendChild(mark)}else el.appendChild(node);
-    const partChars=Array.from(part.text);
-    partChars.forEach((ch,partIndex)=>chars.push({node,ch,mark,isLast:Boolean(mark)&&partIndex===partChars.length-1}));
+    const mark=part.keyword?document.createElement('mark'):null;
+    if(mark){mark.className='keyword-highlight';mark.dataset.hl=String(part.style??0);}
+    const parent=mark||el;
+    if(mark)el.appendChild(mark);
+    for(let idx=0;idx<Array.from(part.text).length;idx++){
+      const ch=Array.from(part.text)[idx];
+      const span=document.createElement('span');
+      span.className='reader-char';
+      span.setAttribute('aria-hidden','true');
+      span.textContent=ch;
+      parent.appendChild(span);
+      chars.push({span,ch,mark,isLast:Boolean(mark)&&idx===Array.from(part.text).length-1});
+    }
   }
   return chars;
 }
-function renderHighlightedQuote(text){const el=$('#readerTyping');if(!el)return;const chars=prepareHighlightedNodes(el,text);for(const {node,ch,mark,isLast} of chars){node.appendData(ch);if(mark&&isLast)mark.classList.add('is-ready')}}
+function revealAll(chars){
+  for(const current of chars){current.span.classList.add('is-visible');if(current.mark&&current.isLast)current.mark.classList.add('is-ready');}
+}
+function renderHighlightedQuote(text){const el=$('#readerTyping');if(!el)return;const chars=prepareHighlightedNodes(el,text);revealAll(chars)}
 function typeQuote(text){
   stopTyping(); const el=$('#readerTyping'); if(!el)return; const opt=typingOptions();
   const chars=prepareHighlightedNodes(el,text);
-  if(!opt.enabled){for(const {node,ch,mark,isLast} of chars){node.appendData(ch);if(mark&&isLast)mark.classList.add('is-ready')}return}
+  if(!opt.enabled){revealAll(chars);return}
   let i=0;
   const step=()=>{
     if(i>=chars.length){typingTimer=null;return}
     const batch=chars.length>260&&Math.random()>.66?2:1; let last='';
-    for(let n=0;n<batch&&i<chars.length;n++,i++){const current=chars[i];current.node.appendData(current.ch);if(current.mark&&current.isLast)current.mark.classList.add('is-ready');last=current.ch}
+    for(let n=0;n<batch&&i<chars.length;n++,i++){const current=chars[i];current.span.classList.add('is-visible');if(current.mark&&current.isLast)current.mark.classList.add('is-ready');last=current.ch}
     typingTimer=setTimeout(step,delayFor(last,opt.speed));
   };
   typingTimer=setTimeout(step,Math.max(50,120*opt.speed));
@@ -63,8 +74,10 @@ function setQuoteLength(card,text){const n=String(text||'').length;card.classLis
 function syncBrowseMode(){
   const b=$('#browseMode'); if(!b)return;
   const random=browseMode==='random';
-  b.innerHTML=`<span class="dock-mode-glyph"><i data-lucide="${random?'shuffle':'list-ordered'}"></i></span><span class="dock-mode-copy"><small>浏览模式</small><strong>${random?'随机漫游':'顺序浏览'}</strong></span><i class="dock-mode-swap" data-lucide="refresh-cw"></i>`;
-  b.setAttribute('aria-label',`当前${random?'随机漫游':'顺序浏览'}，点击切换`); icons();
+  b.innerHTML=`<span class="dock-mode-glyph"><i data-lucide="${random?'shuffle':'list-ordered'}"></i></span>`;
+  b.setAttribute('aria-label',`当前${random?'随机浏览':'顺序浏览'}，点击切换`);
+  b.setAttribute('title',`${random?'随机浏览':'顺序浏览'} · 点击切换`);
+  icons();
 }
 function toggleBrowseMode(){browseMode=browseMode==='random'?'sequence':'random';try{localStorage.setItem(BROWSE_KEY,browseMode)}catch(_){}syncBrowseMode()}
 function updateItemPosition(){

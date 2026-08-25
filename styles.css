@@ -333,3 +333,60 @@ html[data-keyword-thickness="bold"] .keyword-highlight{background-size:100% .43e
   .reader-quick-panel header small{font-size:11px}.reader-quick-panel header strong{font-size:15px}
   .reader-quick-item span{font-size:15px}.reader-quick-item small{font-size:12px;max-width:110px}
 }
+
+
+/* v0.9.9.1 — stable typewriter layout, compact reader dock, settings polish */
+:root{
+  --scroll-thumb:rgba(105,98,87,.38);
+  --scroll-thumb-hover:rgba(105,98,87,.58);
+}
+html[data-theme="dark"]{
+  --scroll-thumb:rgba(208,198,180,.28);
+  --scroll-thumb-hover:rgba(208,198,180,.46);
+}
+html, body, .reader-page, .reader-content.is-very-long, .reader-quick-list, .settings-list, .composer-card>.form-stack{
+  scrollbar-width:thin;
+  scrollbar-color:var(--scroll-thumb) transparent;
+}
+html::-webkit-scrollbar, body::-webkit-scrollbar, .reader-page::-webkit-scrollbar, .reader-content.is-very-long::-webkit-scrollbar, .reader-quick-list::-webkit-scrollbar, .settings-list::-webkit-scrollbar, .composer-card>.form-stack::-webkit-scrollbar{width:8px;height:8px}
+html::-webkit-scrollbar-track, body::-webkit-scrollbar-track, .reader-page::-webkit-scrollbar-track, .reader-content.is-very-long::-webkit-scrollbar-track, .reader-quick-list::-webkit-scrollbar-track, .settings-list::-webkit-scrollbar-track, .composer-card>.form-stack::-webkit-scrollbar-track{background:transparent}
+html::-webkit-scrollbar-thumb, body::-webkit-scrollbar-thumb, .reader-page::-webkit-scrollbar-thumb, .reader-content.is-very-long::-webkit-scrollbar-thumb, .reader-quick-list::-webkit-scrollbar-thumb, .settings-list::-webkit-scrollbar-thumb, .composer-card>.form-stack::-webkit-scrollbar-thumb{background:var(--scroll-thumb);border:2px solid transparent;border-radius:999px;background-clip:padding-box}
+html::-webkit-scrollbar-thumb:hover, body::-webkit-scrollbar-thumb:hover, .reader-page::-webkit-scrollbar-thumb:hover, .reader-content.is-very-long::-webkit-scrollbar-thumb:hover, .reader-quick-list::-webkit-scrollbar-thumb:hover, .settings-list::-webkit-scrollbar-thumb:hover, .composer-card>.form-stack::-webkit-scrollbar-thumb:hover{background:var(--scroll-thumb-hover);border-width:1px;background-clip:padding-box}
+
+/* The complete quote reserves its final line breaks before typing starts. */
+#readerTyping{display:block;white-space:pre-wrap;}
+#readerTyping .reader-char{visibility:hidden;display:inline;}
+#readerTyping .reader-char.is-visible{visibility:visible;}
+#readerTyping .keyword-highlight{display:inline!important;white-space:normal!important;}
+#readerTyping::after,#readerTyping.is-typing::after{display:none!important;content:none!important}
+
+/* Keyword line switch must win over every individual ink style. */
+html[data-keyword-line="off"] .keyword-highlight,
+html[data-keyword-line="off"] .keyword-highlight.is-ready,
+html[data-keyword-line="off"] .keyword-highlight[data-hl]{background-image:none!important;background-size:0 0!important;padding-bottom:0!important}
+html[data-keyword-line="on"] .keyword-highlight[data-hl]{background-size:100% .30em!important}
+html[data-keyword-thickness="thin"] .keyword-highlight[data-hl]{background-size:100% .18em!important}
+html[data-keyword-thickness="standard"] .keyword-highlight[data-hl]{background-size:100% .30em!important}
+html[data-keyword-thickness="bold"] .keyword-highlight[data-hl]{background-size:100% .43em!important}
+
+/* The reader dock is intentionally icon-first. Mode is explained by title/tooltip. */
+.reader-dock{gap:8px}
+.reader-dock>button{width:50px;min-width:50px;height:50px;padding:0;border-radius:15px}
+.reader-dock .dock-nav{display:grid;place-items:center}
+.reader-dock .dock-nav-icon{width:28px;height:28px}
+.reader-dock .dock-mode{display:grid;place-items:center}
+.reader-dock .dock-mode-glyph{width:30px;height:30px;border-radius:10px}
+.reader-dock .dock-mode-glyph svg{width:17px;height:17px}
+.reader-dock .dock-mode-copy,.reader-dock .dock-mode-swap{display:none!important}
+
+/* Article links use a quieter surface transition rather than a sliding card. */
+.article-card-link{transition:background .18s ease,border-color .18s ease;transform:none!important}
+.article-card:hover .article-card-link,.article-card:focus-within .article-card-link{padding-left:6px;background:color-mix(in srgb,var(--surface) 72%,transparent);box-shadow:inset 2px 0 0 color-mix(in srgb,var(--accent) 28%,transparent)}
+
+/* Slightly taller long-image previews without making the wall excessively vertical. */
+.image-card-link{max-height:520px}
+@media(max-width:700px){.image-card-link{max-height:400px}.reader-dock{gap:6px}.reader-dock>button{width:46px;min-width:46px;height:46px}.reader-dock .dock-mode-glyph{width:28px;height:28px}}
+
+/* Hide the native page scrollbar when a dialog explicitly owns scrolling. */
+html.modal-open{scrollbar-color:transparent transparent}
+html.modal-open::-webkit-scrollbar{width:0;height:0}
