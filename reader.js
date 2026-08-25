@@ -3,7 +3,7 @@ const STORE=window.SANQIAN_STORE;
 const KEYWORDS=window.SANQIAN_KEYWORDS;
 const KIND_COLOR={quote:'#6788d6',network:'#c97867'};
 const LIKE_KEY='sanqian-reader-likes-v2';
-const BROWSE_KEY='sanqian-reader-browse-mode-v1';
+const BROWSE_KEY='sanqian-reader-browse-mode-v2';
 const HOME_STATE_KEY='sanqian-home-state-v2';
 const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelectorAll(s)];
 const esc=(v='')=>String(v).replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
@@ -29,7 +29,7 @@ function toggleCurrentLike(){if(type!=='quote'||!items[index])return;const id=St
 function syncThemeButton(){const b=$('#themeToggle');if(b)b.innerHTML=`<i data-lucide="${document.documentElement.dataset.theme==='dark'?'sun':'moon'}"></i>`;icons()}
 function toggleTheme(){window.SANQIAN_SETTINGS?.toggleTheme();syncThemeButton()}
 function desiredId(){return params.get('id')||''}
-function stopTyping(){clearTimeout(typingTimer);typingTimer=null;$('#readerTyping')?.classList.remove('is-typing')}
+function stopTyping(){clearTimeout(typingTimer);typingTimer=null}
 function typingOptions(){const cfg=window.SANQIAN_SETTINGS?.get?.()||{};const speed=({slow:1.55,standard:1,fast:.56})[cfg.typingSpeed]||1;return{enabled:cfg.typewriter!==false,speed}}
 function delayFor(ch,speed){let base;if(/[。！？!?]/.test(ch))base=150;else if(/[，、；：,;:]/.test(ch))base=70;else if(/\s/.test(ch))base=10;else base=20+Math.random()*13;return Math.max(6,base*speed)}
 function quoteSegments(text){return KEYWORDS?.segments?.(text,{limit:5,salt:text})||[{text:String(text||''),keyword:false}]}
@@ -49,10 +49,10 @@ function renderHighlightedQuote(text){const el=$('#readerTyping');if(!el)return;
 function typeQuote(text){
   stopTyping(); const el=$('#readerTyping'); if(!el)return; const opt=typingOptions();
   const chars=prepareHighlightedNodes(el,text);
-  if(!opt.enabled){for(const {node,ch} of chars)node.appendData(ch);return}
-  el.classList.add('is-typing'); let i=0;
+  if(!opt.enabled){for(const {node,ch,mark,isLast} of chars){node.appendData(ch);if(mark&&isLast)mark.classList.add('is-ready')}return}
+  let i=0;
   const step=()=>{
-    if(i>=chars.length){el.classList.remove('is-typing');typingTimer=null;return}
+    if(i>=chars.length){typingTimer=null;return}
     const batch=chars.length>260&&Math.random()>.66?2:1; let last='';
     for(let n=0;n<batch&&i<chars.length;n++,i++){const current=chars[i];current.node.appendData(current.ch);if(current.mark&&current.isLast)current.mark.classList.add('is-ready');last=current.ch}
     typingTimer=setTimeout(step,delayFor(last,opt.speed));
@@ -70,35 +70,41 @@ function toggleBrowseMode(){browseMode=browseMode==='random'?'sequence':'random'
 function updateItemPosition(){
   const disabled=items.length<=1; $('#prevItem').disabled=disabled; $('#nextItem').disabled=disabled; $('#browseMode').disabled=disabled; syncBrowseMode();
 }
+function quickBrowseOpen(){const panel=$('#readerQuickPanel');return Boolean(panel?.open)}
 function closeQuickBrowse(){
-  const panel=$('#readerQuickPanel'); if(panel)panel.classList.add('hidden');
-  $$('.reader-crumb').forEach(btn=>btn.setAttribute('aria-expanded','false'));
+  const panel=$('#readerQuickPanel'); if(panel?.open)panel.close();
+  $$('.reader-meta-link,.reader-tag-link').forEach(btn=>btn.setAttribute('aria-expanded','false'));
 }
 function quickMatches(kind,value){
   if(type!=='quote')return [];
   const v=String(value||'').trim();
   if(kind==='tag')return items.filter(q=>(q.tags||['其它']).includes(v));
-  if(kind==='source')return items.filter(q=>sourceLabel(q.source)===v || (!v&&String(q.author||'')===String(items[index]?.author||'')));
+  if(kind==='source')return items.filter(q=>sourceLabel(q.source)===v);
+  if(kind==='author')return items.filter(q=>String(q.author||'来自网络')===v);
   return [];
 }
 function openQuickBrowse(button){
   if(!button||type!=='quote')return;
-  const kind=button.dataset.quickType,value=button.dataset.quickValue||'',panel=$('#readerQuickPanel'),list=$('#readerQuickList'),title=$('#readerQuickTitle'); if(!panel||!list||!title)return;
-  const wasOpen=!panel.classList.contains('hidden')&&button.getAttribute('aria-expanded')==='true';
-  closeQuickBrowse(); if(wasOpen)return;
-  const matches=quickMatches(kind,value); title.textContent=`${value||'相关内容'} · ${matches.length} 条`;
-  list.innerHTML=matches.length?matches.slice(0,40).map(item=>`<button class="reader-quick-item ${String(item.id)===String(items[index]?.id)?'current':''}" type="button" data-quick-id="${esc(item.id)}"><span>${esc(item.content||'')}</span><small>${esc(item.author||sourceLabel(item.source)||'来自网络')}</small></button>`).join(''):`<div class="reader-quick-empty">暂无相关内容</div>`;
-  button.setAttribute('aria-expanded','true'); panel.classList.remove('hidden'); icons();
+  const kind=button.dataset.quickType,value=button.dataset.quickValue||'',panel=$('#readerQuickPanel'),list=$('#readerQuickList'),title=$('#readerQuickTitle'),kindLabel=$('#readerQuickKind'); if(!panel||!list||!title)return;
+  const sameOpen=panel.open&&button.getAttribute('aria-expanded')==='true';
+  $$('.reader-meta-link,.reader-tag-link').forEach(btn=>btn.setAttribute('aria-expanded','false'));
+  if(sameOpen){panel.close();return}
+  const matches=quickMatches(kind,value);
+  const labels={tag:'同标签',source:'同出处',author:'同作者'};
+  if(kindLabel)kindLabel.textContent=labels[kind]||'快捷浏览';
+  title.textContent=`${value||'相关内容'} · ${matches.length} 条`;
+  list.innerHTML=matches.length?matches.slice(0,80).map(item=>`<button class="reader-quick-item ${String(item.id)===String(items[index]?.id)?'current':''}" type="button" data-quick-id="${esc(item.id)}"><span>${esc(item.content||'')}</span><small>${esc(item.author||sourceLabel(item.source)||'来自网络')}</small></button>`).join(''):`<div class="reader-quick-empty">暂无相关内容</div>`;
+  button.setAttribute('aria-expanded','true');
+  if(!panel.open)panel.showModal();
+  list.scrollTop=0; icons();
 }
 function goQuick(id){const target=items.findIndex(item=>String(item.id)===String(id));if(target>=0){closeQuickBrowse();goTo(target)}}
 function fillQuote(q){
   document.body.classList.remove('article-mode'); $$('.quote-only').forEach(el=>el.classList.remove('hidden')); $('#articleReader').classList.add('hidden');
-  const card=$('#quoteReader'); card.classList.remove('hidden'); const color=KIND_COLOR[q.kind]||KIND_COLOR.quote; const tags=q.tags||['其它'];
-  const category=$('#readerCategory'),sourceButton=$('#readerSource'),sep=$('.reader-crumb-sep'); const source=sourceLabel(q.source);
-  category.textContent=tags[0]||'其它'; category.dataset.quickType='tag'; category.dataset.quickValue=tags[0]||'其它'; category.setAttribute('aria-expanded','false');
-  sourceButton.textContent=source; sourceButton.dataset.quickType='source'; sourceButton.dataset.quickValue=source; sourceButton.classList.toggle('hidden',!source); sourceButton.setAttribute('aria-expanded','false'); if(sep)sep.classList.toggle('hidden',!source);
-  $('#readerAuthor').textContent=q.author||'来自网络';
-  $('#readerTags').innerHTML=tags.slice(1).map(t=>`<span>${esc(t)}</span>`).join('');
+  const card=$('#quoteReader'); card.classList.remove('hidden'); const color=KIND_COLOR[q.kind]||KIND_COLOR.quote; const tags=q.tags||['其它']; const source=sourceLabel(q.source);
+  const author=$('#readerAuthor'); author.textContent=q.author||'来自网络'; author.dataset.quickType='author'; author.dataset.quickValue=q.author||'来自网络'; author.setAttribute('aria-expanded','false');
+  const sourceButton=$('#readerSourceMeta'); sourceButton.textContent=source; sourceButton.dataset.quickType='source'; sourceButton.dataset.quickValue=source; sourceButton.classList.toggle('hidden',!source); sourceButton.setAttribute('aria-expanded','false');
+  $('#readerTags').innerHTML=tags.map(t=>`<button class="reader-tag-link" type="button" data-tag-name="${esc(t)}" data-quick-type="tag" data-quick-value="${esc(t)}" aria-expanded="false">${esc(t)}</button>`).join('');
   document.documentElement.style.setProperty('--reader-accent',color); setQuoteLength(card,q.content); syncLike(q);
   history.replaceState(null,'',`./reader.html?type=quote&id=${encodeURIComponent(q.id)}`); typeQuote(q.content||''); updateItemPosition(); document.title=`${String(q.content||'').slice(0,18)} · 叁仟雧`; icons();
 }
@@ -124,13 +130,14 @@ function bindTopbar(){
 }
 function bindReaderEvents(){
   bindTopbar(); $('#prevItem').onclick=previous; $('#nextItem').onclick=next; $('#browseMode').onclick=toggleBrowseMode; $('#replayTyping').onclick=()=>{if(type==='quote'&&items[index])typeQuote(items[index].content||'')}; $('#readerLike').onclick=toggleCurrentLike; $('#readerEdit').onclick=editCurrent; $('#readerDelete').onclick=deleteCurrent; $('#articleEdit').onclick=editCurrent; $('#articleDelete').onclick=deleteCurrent;
-  $('#readerCategory').onclick=e=>openQuickBrowse(e.currentTarget); $('#readerSource').onclick=e=>openQuickBrowse(e.currentTarget); $('#readerQuickClose').onclick=closeQuickBrowse; $('#readerQuickList').onclick=e=>{const btn=e.target.closest('[data-quick-id]');if(btn)goQuick(btn.dataset.quickId)};
-  document.addEventListener('pointerdown',e=>{const panel=$('#readerQuickPanel');if(panel&&!panel.classList.contains('hidden')&&!e.target.closest('#readerQuickPanel')&&!e.target.closest('.reader-crumb'))closeQuickBrowse()});
+  $('#readerAuthor').onclick=e=>openQuickBrowse(e.currentTarget); $('#readerSourceMeta').onclick=e=>openQuickBrowse(e.currentTarget); $('#readerTags').onclick=e=>{const btn=e.target.closest('[data-quick-type]');if(btn)openQuickBrowse(btn)}; $('#readerQuickClose').onclick=closeQuickBrowse; $('#readerQuickList').onclick=e=>{const btn=e.target.closest('[data-quick-id]');if(btn)goQuick(btn.dataset.quickId)};
+  $('#readerQuickPanel').addEventListener('click',e=>{if(e.target===$('#readerQuickPanel'))closeQuickBrowse()});
+  $('#readerQuickPanel').addEventListener('cancel',e=>{e.preventDefault();closeQuickBrowse()});
   document.addEventListener('sanqian-settings-change',()=>{syncThemeButton();if(type==='quote'&&items[index]){const cfg=window.SANQIAN_SETTINGS?.get?.()||{};if(cfg.typewriter===false){stopTyping();renderHighlightedQuote(items[index].content||'')}}});
-  window.addEventListener('wheel',e=>{if(type!=='quote'||wheelLocked||transitioning||Math.abs(e.deltaY)<18)return;const card=$('#quoteReader'),scrollable=card.scrollHeight>card.clientHeight+2;if(scrollable){const atTop=card.scrollTop<=1,atBottom=card.scrollTop+card.clientHeight>=card.scrollHeight-1;if((e.deltaY>0&&!atBottom)||(e.deltaY<0&&!atTop))return}wheelLocked=true;e.deltaY>0?next():previous();setTimeout(()=>wheelLocked=false,560)},{passive:true});
-  window.addEventListener('keydown',e=>{if(e.key==='Escape'){returnHome();return}if(type==='article'){if(e.key==='ArrowLeft')previous();if(e.key==='ArrowRight')next();return}if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();previous()}});
-  window.addEventListener('touchstart',e=>{if(type!=='quote')return;touchStartY=e.changedTouches[0].clientY;touchStartX=e.changedTouches[0].clientX},{passive:true});
-  window.addEventListener('touchend',e=>{if(type!=='quote')return;const dy=e.changedTouches[0].clientY-touchStartY,dx=e.changedTouches[0].clientX-touchStartX;if(Math.max(Math.abs(dx),Math.abs(dy))<48)return;if(Math.abs(dx)>Math.abs(dy)){dx<0?next():previous();return}const card=$('#quoteReader'),scrollable=card.scrollHeight>card.clientHeight+2;if(scrollable){const atTop=card.scrollTop<=1,atBottom=card.scrollTop+card.clientHeight>=card.scrollHeight-1;if((dy<0&&!atBottom)||(dy>0&&!atTop))return}dy<0?next():previous()},{passive:true});
+  window.addEventListener('wheel',e=>{if(quickBrowseOpen()||type!=='quote'||wheelLocked||transitioning||Math.abs(e.deltaY)<18)return;const card=$('#quoteReader'),scrollable=card.scrollHeight>card.clientHeight+2;if(scrollable){const atTop=card.scrollTop<=1,atBottom=card.scrollTop+card.clientHeight>=card.scrollHeight-1;if((e.deltaY>0&&!atBottom)||(e.deltaY<0&&!atTop))return}wheelLocked=true;e.deltaY>0?next():previous();setTimeout(()=>wheelLocked=false,560)},{passive:true});
+  window.addEventListener('keydown',e=>{if(quickBrowseOpen()){if(e.key==='Escape'){e.preventDefault();closeQuickBrowse()}return}if(e.key==='Escape'){returnHome();return}if(type==='article'){if(e.key==='ArrowLeft')previous();if(e.key==='ArrowRight')next();return}if(['ArrowDown','ArrowRight','PageDown',' '].includes(e.key)){e.preventDefault();next()}if(['ArrowUp','ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();previous()}});
+  window.addEventListener('touchstart',e=>{if(quickBrowseOpen()||type!=='quote')return;touchStartY=e.changedTouches[0].clientY;touchStartX=e.changedTouches[0].clientX},{passive:true});
+  window.addEventListener('touchend',e=>{if(quickBrowseOpen()||type!=='quote')return;const dy=e.changedTouches[0].clientY-touchStartY,dx=e.changedTouches[0].clientX-touchStartX;if(Math.max(Math.abs(dx),Math.abs(dy))<48)return;if(Math.abs(dx)>Math.abs(dy)){dx<0?next():previous();return}const card=$('#quoteReader'),scrollable=card.scrollHeight>card.clientHeight+2;if(scrollable){const atTop=card.scrollTop<=1,atBottom=card.scrollTop+card.clientHeight>=card.scrollHeight-1;if((dy<0&&!atBottom)||(dy>0&&!atTop))return}dy<0?next():previous()},{passive:true});
 }
 (async function init(){
   try{

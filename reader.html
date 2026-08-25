@@ -16,21 +16,29 @@
 <body class="reader-page" data-active-view="quote">
   <div id="topbarMount"></div>
   <main class="reader-stage">
-    <div class="reader-overline reader-overline-top quote-only hidden" id="quoteOverline">
-      <button class="reader-crumb" id="readerCategory" type="button" aria-label="查看同类摘句"></button>
-      <span class="reader-crumb-sep" aria-hidden="true">/</span>
-      <button class="reader-crumb reader-crumb-source" id="readerSource" type="button" aria-label="查看同出处摘句"></button>
-      <button class="reader-replay" id="replayTyping" type="button" aria-label="重播打字" title="重播打字"><i data-lucide="rotate-ccw"></i></button>
-    </div>
-    <aside class="reader-quick-panel hidden" id="readerQuickPanel" aria-live="polite">
-      <header><div><small>快捷浏览</small><strong id="readerQuickTitle"></strong></div><button type="button" id="readerQuickClose" aria-label="关闭"><i data-lucide="x"></i></button></header>
-      <div class="reader-quick-list" id="readerQuickList"></div>
-    </aside>
+    <dialog class="reader-quick-dialog" id="readerQuickPanel" aria-labelledby="readerQuickTitle">
+      <section class="reader-quick-panel">
+        <header><div><small id="readerQuickKind">快捷浏览</small><strong id="readerQuickTitle"></strong></div><button type="button" id="readerQuickClose" aria-label="关闭"><i data-lucide="x"></i></button></header>
+        <div class="reader-quick-list" id="readerQuickList"></div>
+      </section>
+    </dialog>
     <article class="reader-content reader-quote hidden" id="quoteReader">
       <blockquote id="readerQuote"><span id="readerTyping"></span></blockquote>
       <footer class="reader-meta">
-        <div class="reader-meta-actions"><button class="reader-like" id="readerLike" type="button" aria-label="喜欢"><i data-lucide="heart"></i><b id="readerLikes">0</b></button></div>
-        <div class="reader-signature"><div class="reader-author-block"><strong id="readerAuthor"></strong><div class="reader-tags" id="readerTags"></div></div><div class="reader-maintenance-actions"><button class="reader-maintain" id="readerEdit" type="button" aria-label="编辑"><i data-lucide="pencil"></i></button><button class="reader-maintain danger" id="readerDelete" type="button" aria-label="删除"><i data-lucide="trash-2"></i></button></div></div>
+        <div class="reader-meta-actions">
+          <button class="reader-like" id="readerLike" type="button" aria-label="喜欢"><i data-lucide="heart"></i><b id="readerLikes">0</b></button>
+          <button class="reader-replay reader-replay-inline" id="replayTyping" type="button" aria-label="重播打字" title="重播打字"><i data-lucide="rotate-ccw"></i></button>
+        </div>
+        <div class="reader-signature">
+          <div class="reader-author-block">
+            <div class="reader-identity">
+              <button class="reader-meta-link reader-author-link" id="readerAuthor" type="button"></button>
+              <button class="reader-meta-link reader-source-link hidden" id="readerSourceMeta" type="button"></button>
+            </div>
+            <div class="reader-tags" id="readerTags"></div>
+          </div>
+          <div class="reader-maintenance-actions"><button class="reader-maintain" id="readerEdit" type="button" aria-label="编辑"><i data-lucide="pencil"></i></button><button class="reader-maintain danger" id="readerDelete" type="button" aria-label="删除"><i data-lucide="trash-2"></i></button></div>
+        </div>
       </footer>
     </article>
     <article class="article-reader hidden" id="articleReader">

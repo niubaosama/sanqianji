@@ -127,7 +127,7 @@ function quoteCard(q,idx){
   const liked=likes>0;
   return `<article class="flow-card" style="--card-width:${cardWidth(q,idx)}px;--kind:${color}">
     <a class="flow-card-link" href="./reader.html?type=quote&id=${encodeURIComponent(q.id)}">
-      <div class="flow-card-top"><div class="flow-tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>${source?`<span class="flow-source">${esc(source)}</span>`:''}</div>
+      <div class="flow-card-top"><div class="flow-tags">${tags.map(t=>`<span data-tag-name="${esc(t)}">${esc(t)}</span>`).join('')}</div>${source?`<span class="flow-source">${esc(source)}</span>`:''}</div>
       <blockquote>${highlight(q.content,3)}</blockquote>
     </a>
     <div class="flow-card-bottom"><button class="flow-likes ${liked?'liked':''}" type="button" data-like-id="${esc(q.id)}" aria-label="${liked?'取消喜欢':'喜欢'}" aria-pressed="${liked}"><i data-lucide="heart"></i><span data-like-count>${likes}</span></button><strong>${esc(q.author||'来自网络')}</strong></div>
