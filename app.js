@@ -4,16 +4,6 @@ const KEYWORDS = window.SANQIAN_KEYWORDS;
 const LIKE_KEY = 'sanqian-reader-likes-v2';
 const HOME_STATE_KEY = 'sanqian-home-state-v2';
 const KIND_COLOR = { quote: '#6788d6', network: '#c97867' };
-const HERO_PALETTES = [
-  ['#6f63d8','#c05b99','#e38a5c'],
-  ['#3f79c7','#48a0a0','#d49b45'],
-  ['#8a56b8','#d56775','#e0a34f'],
-  ['#4f78b8','#7964c9','#cf6f8d'],
-  ['#3d8d7a','#69a45e','#d69a4d'],
-  ['#b35d77','#d87962','#c19a4c'],
-  ['#586bd1','#8c63c7','#d45f72'],
-  ['#377fa0','#6573c9','#aa65b5']
-];
 const TAG_ORDER = ['生活','成长','思想','勇气','社会','文学','教育','幽默','时间'];
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
@@ -96,7 +86,7 @@ function getImageSrc(item){
 function seededRandom(seed){ let s=Math.abs(Number(seed)||1)%2147483647||1; return ()=>((s=s*16807%2147483647)-1)/2147483646; }
 function shuffled(items,seed){ const out=[...items],r=seededRandom(seed); for(let i=out.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[out[i],out[j]]=[out[j],out[i]];} return out; }
 function quoteWindowSize(){ return innerWidth<640?22:innerWidth<1000?34:48; }
-function cardWidth(q,idx){ const n=String(q.content||'').length; if(innerWidth<640)return n>90?326:286+(idx%3)*14; if(n>150)return 490; if(n>75)return 420+(idx%2)*18; return 330+(idx%4)*22; }
+function cardWidth(q,idx){ const n=String(q.content||'').length; if(innerWidth<640)return n>90?338:304+(idx%2)*12; if(n>150)return 520; if(n>75)return 468+(idx%2)*18; return 378+(idx%3)*18; }
 function laneGap(){ return innerWidth<700?9:12; }
 function estimatedTrackWidth(items){
   return items.reduce((sum,q,i)=>sum+cardWidth(q,i),0)+Math.max(0,items.length-1)*laneGap();
@@ -124,13 +114,6 @@ function splitIntoLanes(items,count){
   });
   return lanes.filter(Boolean).filter(lane=>lane.length);
 }
-function applyHeroPalette(){
-  const title=$('#siteTitle'); if(!title)return;
-  const palette=HERO_PALETTES[Math.floor(Math.random()*HERO_PALETTES.length)];
-  title.style.setProperty('--hero-a',palette[0]);
-  title.style.setProperty('--hero-b',palette[1]);
-  title.style.setProperty('--hero-c',palette[2]);
-}
 function sourceLabel(source){ const s=String(source||'').trim(); return /^(网络|来源网络|网络观点)$/.test(s)?'':s; }
 function highlight(text,limit=3){ return KEYWORDS?.toHTML?.(text,{limit,salt:text}) ?? esc(text); }
 function itemActions(type,id){ return `<div class="item-actions"><button type="button" data-action="edit" data-type="${type}" data-id="${esc(id)}" aria-label="编辑"><i data-lucide="pencil"></i></button><button class="danger" type="button" data-action="delete" data-type="${type}" data-id="${esc(id)}" aria-label="删除"><i data-lucide="trash-2"></i></button></div>`; }
@@ -142,7 +125,7 @@ function quoteCard(q,idx){
   const liked=likes>0;
   return `<article class="flow-card" style="--card-width:${cardWidth(q,idx)}px;--kind:${color}">
     <a class="flow-card-link" href="./reader.html?type=quote&id=${encodeURIComponent(q.id)}">
-      <div class="flow-card-top"><div class="flow-tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>${source?`<span class="flow-source"><small>出处</small><span>${esc(source)}</span></span>`:''}</div>
+      <div class="flow-card-top"><div class="flow-tags">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}</div>${source?`<span class="flow-source">${esc(source)}</span>`:''}</div>
       <blockquote>${highlight(q.content,3)}</blockquote>
     </a>
     <div class="flow-card-bottom"><button class="flow-likes ${liked?'liked':''}" type="button" data-like-id="${esc(q.id)}" aria-label="${liked?'取消喜欢':'喜欢'}" aria-pressed="${liked}"><i data-lucide="heart"></i><span data-like-count>${likes}</span></button><strong>${esc(q.author||'来自网络')}</strong></div>
@@ -250,7 +233,6 @@ function bindUI(){
   window.addEventListener('scroll',()=>$('#topbar')?.classList.toggle('scrolled',scrollY>4),{passive:true}); window.addEventListener('pagehide',persistHomeState); bindActions();
 }
 async function init(){
-  applyHeroPalette();
   await reloadRecords(); window.SANQIAN_SETTINGS?.apply(); bindUI(); syncThemeButton(); refreshStats();
   if(state.search) $('#searchInput').value=state.search;
   const hash=location.hash.slice(1); const initialView=['quote','image','article'].includes(hash)?hash:(restoredHomeState?.view||'quote'); setView(initialView,false);

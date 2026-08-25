@@ -46,6 +46,8 @@
   function set(key, value) {
     if (!(key in defaults)) return;
     state[key] = value;
+    // 全站字体是上游设置：修改它时，阅读字体同步；单独修改阅读字体时不反向影响全站。
+    if (key === 'siteFont') state.readingFont = value;
     persist();
     apply();
     document.dispatchEvent(new CustomEvent('sanqian-settings-change', { detail: get() }));
