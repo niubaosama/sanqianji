@@ -5,11 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#f2f0eb" />
   <title>叁仟雧</title>
-  <meta name="description" content="叁仟雧：收录值得停下来读一遍、想一想的句子、图片与文章。" />
+  <meta name="description" content="叁仟雧：叁为万物肇始，仟喻山海万千；雧者，群鸟栖木，万物汇归之所。" />
   <script>
     (()=>{let s='system';try{s=JSON.parse(localStorage.getItem('sanqian-settings-v1')||'{}').theme||localStorage.getItem('sanqian-theme')||'system'}catch(_){}const d=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=s==='system'?(d?'dark':'light'):s})();
   </script>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="home-page" data-active-view="quote">
@@ -21,7 +24,7 @@
 
   <main>
     <section class="overview" aria-label="项目简介">
-      <p class="overview-copy">收录值得停下来读一遍、想一想的句子、图片与文章。</p>
+      <p class="overview-copy">叁为万物肇始，仟喻山海万千；雧者，群鸟栖木，万物汇归之所。谓之叁仟集</p>
       <div class="overview-stats" aria-label="内容统计">
         <span><b id="quoteStat">0</b><small>句子</small></span><span><b id="imageStat">0</b><small>图片</small></span><span><b id="articleStat">0</b><small>文章</small></span>
       </div>
@@ -36,21 +39,27 @@
     </section>
 
     <section class="image-section hidden" id="imageSection">
-      <div class="section-head"><div><span class="section-index">02</span><h2>图片</h2></div><span class="result-meta" id="imageResultMeta">0 张</span></div>
+      <div class="toolbar media-toolbar">
+        <div class="filter-strip media-tag-filter" id="imageTags" aria-label="图集分类"></div>
+        <div class="toolbar-end"><span class="result-meta" id="imageResultMeta">0 张</span></div>
+      </div>
       <div class="image-grid pswp-gallery" id="imageGrid"></div>
       <div class="section-more hidden" id="imageMoreWrap"><button class="load-more" id="imageMore">加载更多</button></div>
       <div class="empty-state hidden" id="imageEmpty">暂无图片</div>
     </section>
 
     <section class="article-section hidden" id="articleSection">
-      <div class="section-head"><div><span class="section-index">03</span><h2>文章</h2></div><span class="result-meta" id="articleResultMeta">0 篇</span></div>
+      <div class="toolbar media-toolbar">
+        <div class="filter-strip media-tag-filter" id="articleTags" aria-label="长文分类"></div>
+        <div class="toolbar-end"><span class="result-meta" id="articleResultMeta">0 篇</span></div>
+      </div>
       <div class="article-grid" id="articleGrid"></div>
       <div class="section-more hidden" id="articleMoreWrap"><button class="load-more" id="articleMore">加载更多</button></div>
       <div class="empty-state hidden" id="articleEmpty">暂无文章</div>
     </section>
   </main>
 
-  <footer class="site-footer"><span>v0.9.5</span></footer>
+  <footer class="site-footer"><span>v0.9.6</span></footer>
 
   <dialog class="composer" id="composer">
     <form class="composer-card" id="composerForm">
@@ -65,19 +74,19 @@
       </div>
       <div id="imageFields" class="form-stack hidden">
         <label class="upload-zone"><input id="imageInput" type="file" accept="image/*" /><div id="uploadPlaceholder"><i data-lucide="image-plus"></i><span>选择图片</span><small>JPG · PNG · WEBP · GIF</small></div><img id="imagePreview" class="hidden" alt="图片预览" /></label>
-        <label class="field"><span>说明</span><textarea name="caption" rows="3" placeholder="可选"></textarea></label><label class="field"><span>来源</span><input name="imageSource" placeholder="可选" /></label>
+        <label class="field"><span>说明</span><textarea name="caption" rows="3" placeholder="可选"></textarea></label><div class="form-row"><label class="field"><span>来源</span><input name="imageSource" placeholder="可选" /></label><label class="field"><span>分类</span><input name="imageTag" value="其它" placeholder="其它" /></label></div>
       </div>
       <div id="articleFields" class="form-stack hidden">
         <label class="field"><span>标题</span><input name="articleTitle" placeholder="文章标题" /></label><label class="field"><span>摘要</span><textarea name="articleSummary" rows="3" placeholder="可选"></textarea></label><label class="field"><span>正文</span><textarea name="articleBody" rows="12" placeholder="输入正文，空行会保留为段落"></textarea></label>
         <div class="form-row"><label class="field"><span>作者</span><input name="articleAuthor" placeholder="来自网络" /></label><label class="field"><span>来源</span><input name="articleSource" placeholder="可选" /></label></div>
-        <label class="field"><span>标签</span><input name="articleTags" placeholder="最多 2 个" /></label>
+        <label class="field"><span>分类</span><input name="articleTag" value="其它" placeholder="其它" /></label>
       </div>
       <footer class="composer-foot"><button class="save-btn" type="submit">保存</button></footer>
     </form>
   </dialog>
 
   <div id="settingsMount"></div><div class="toast" id="toast"></div>
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.js" onload="window.lucide?.createIcons?.()"></script>
   <script src="./shell.js"></script><script src="./settings.js"></script><script src="./keywords.js"></script><script src="./content.js"></script><script src="./data-store.js"></script><script src="./app.js"></script><script type="module" src="./gallery.js"></script>
 </body>
 </html>

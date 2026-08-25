@@ -6,9 +6,9 @@
       <span class="brand-name">叁仟雧</span>
     </a>
     <nav class="view-switch" aria-label="内容类型">
-      <a class="view-btn" data-nav-view="quote" href="./index.html#quote">句子</a>
-      <a class="view-btn" data-nav-view="image" href="./index.html#image">图片</a>
-      <a class="view-btn" data-nav-view="article" href="./index.html#article">文章</a>
+      <a class="view-btn" data-nav-view="quote" href="./index.html#quote">摘句</a>
+      <a class="view-btn" data-nav-view="image" href="./index.html#image">图集</a>
+      <a class="view-btn" data-nav-view="article" href="./index.html#article">长文</a>
     </nav>
     <div class="top-actions">
       <button class="icon-btn" id="searchToggle" aria-label="搜索" title="搜索"><i data-lucide="search"></i></button>

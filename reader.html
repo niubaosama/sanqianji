@@ -8,13 +8,24 @@
   <script>
     (()=>{let s='system';try{s=JSON.parse(localStorage.getItem('sanqian-settings-v1')||'{}').theme||localStorage.getItem('sanqian-theme')||'system'}catch(_){}const d=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=s==='system'?(d?'dark':'light'):s})();
   </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap" media="print" onload="this.media='all'">
   <link rel="stylesheet" href="./styles.css" />
 </head>
 <body class="reader-page" data-active-view="quote">
   <div id="topbarMount"></div>
   <main class="reader-stage">
-    <div class="reader-loading" id="readerLoading">加载中</div>
-    <div class="reader-overline reader-overline-top quote-only hidden" id="quoteOverline"><span id="readerCategory"></span><span id="readerSource"></span><button class="reader-replay" id="replayTyping" type="button" aria-label="重播打字" title="重播打字"><i data-lucide="rotate-ccw"></i></button></div>
+    <div class="reader-overline reader-overline-top quote-only hidden" id="quoteOverline">
+      <button class="reader-crumb" id="readerCategory" type="button" aria-label="查看同类摘句"></button>
+      <span class="reader-crumb-sep" aria-hidden="true">/</span>
+      <button class="reader-crumb reader-crumb-source" id="readerSource" type="button" aria-label="查看同出处摘句"></button>
+      <button class="reader-replay" id="replayTyping" type="button" aria-label="重播打字" title="重播打字"><i data-lucide="rotate-ccw"></i></button>
+    </div>
+    <aside class="reader-quick-panel hidden" id="readerQuickPanel" aria-live="polite">
+      <header><div><small>快捷浏览</small><strong id="readerQuickTitle"></strong></div><button type="button" id="readerQuickClose" aria-label="关闭"><i data-lucide="x"></i></button></header>
+      <div class="reader-quick-list" id="readerQuickList"></div>
+    </aside>
     <article class="reader-content reader-quote hidden" id="quoteReader">
       <blockquote id="readerQuote"><span id="readerTyping"></span></blockquote>
       <footer class="reader-meta">
@@ -33,7 +44,7 @@
     <button class="dock-nav dock-next" id="nextItem" type="button" aria-label="下一条"><span>下一条</span><span class="dock-nav-icon"><i data-lucide="chevron-right"></i></span></button>
   </nav>
   <div id="settingsMount"></div>
-  <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.js"></script>
+  <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.js" onload="window.lucide?.createIcons?.()"></script>
   <script src="./shell.js"></script><script src="./settings.js"></script><script src="./keywords.js"></script><script src="./content.js"></script><script src="./data-store.js"></script><script src="./reader.js"></script>
 </body>
 </html>
