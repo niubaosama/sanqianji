@@ -4,8 +4,11 @@
   const defaults = {
     theme: 'system',
     textSize: 'standard',
+    cardWeight: 'medium',
     readingFont: 'system',
     siteFont: 'system',
+    keywordLine: true,
+    keywordThickness: 'standard',
     motion: 'standard',
     typewriter: true,
     typingSpeed: 'standard',
@@ -17,7 +20,6 @@
     const legacy = localStorage.getItem(LEGACY_THEME);
     if (legacy === 'light' || legacy === 'dark') saved.theme = legacy;
   }
-  // v0.9.2 以前的阅读字体值继续兼容，并统一成新的选项命名。
   if (saved.readingFont === 'serif') saved.readingFont = 'system';
   if (saved.readingFont === 'sans') saved.readingFont = 'noto-sans';
   let state = { ...defaults, ...saved };
@@ -33,8 +35,11 @@
     const root = document.documentElement;
     root.dataset.theme = resolvedTheme();
     root.dataset.textSize = state.textSize;
+    root.dataset.cardWeight = state.cardWeight;
     root.dataset.readingFont = state.readingFont;
     root.dataset.siteFont = state.siteFont;
+    root.dataset.keywordLine = state.keywordLine ? 'on' : 'off';
+    root.dataset.keywordThickness = state.keywordThickness;
     root.dataset.motion = state.motion;
     root.dataset.editMode = state.editMode ? 'on' : 'off';
     localStorage.setItem(LEGACY_THEME, root.dataset.theme);
@@ -46,25 +51,18 @@
   function set(key, value) {
     if (!(key in defaults)) return;
     state[key] = value;
-    // 全站字体是上游设置：修改它时，阅读字体同步；单独修改阅读字体时不反向影响全站。
     if (key === 'siteFont') state.readingFont = value;
     persist();
     apply();
-    document.dispatchEvent(new CustomEvent('sanqian-settings-change', { detail: get() }));
+    document.dispatchEvent(new CustomEvent('sanqian-settings-change', { detail: { ...get(), changed: key } }));
   }
-  function toggleTheme() {
-    set('theme', resolvedTheme() === 'dark' ? 'light' : 'dark');
-  }
+  function toggleTheme() { set('theme', resolvedTheme() === 'dark' ? 'light' : 'dark'); }
   function syncControls(root = document) {
     root.querySelectorAll('[data-setting]').forEach(el => {
       const key = el.dataset.setting;
       if (!(key in state)) return;
       if (el.type === 'checkbox') el.checked = Boolean(state[key]);
       else el.value = String(state[key]);
-    });
-    root.querySelectorAll('[data-setting-value]').forEach(el => {
-      const key = el.dataset.settingValue;
-      if (key === 'textSize') el.textContent = ({ compact:'较小', standard:'标准', large:'较大' })[state.textSize] || '标准';
     });
   }
   function bindDialog(dialog) {
@@ -75,20 +73,20 @@
       if (!el) return;
       set(el.dataset.setting, el.type === 'checkbox' ? el.checked : el.value);
     });
-    dialog.querySelectorAll('[data-settings-close]').forEach(btn => btn.addEventListener('click', () => dialog.close()));
+    dialog.querySelectorAll('[data-settings-close]').forEach(btn => btn.addEventListener('click', () => window.SANQIAN_DIALOGS?.close(dialog) || dialog.close()));
   }
   function openDialog(id = 'settingsDialog') {
     const dialog = document.getElementById(id);
     if (!dialog) return;
     bindDialog(dialog);
     syncControls(dialog);
-    if (!dialog.open) dialog.showModal();
+    window.SANQIAN_DIALOGS?.open(dialog) || dialog.showModal();
   }
 
   media.addEventListener?.('change', () => {
     if (state.theme === 'system') {
       apply();
-      document.dispatchEvent(new CustomEvent('sanqian-settings-change', { detail: get() }));
+      document.dispatchEvent(new CustomEvent('sanqian-settings-change', { detail: { ...get(), changed: 'theme' } }));
     }
   });
 

@@ -12,7 +12,9 @@ const parseTags = v => [...new Set(String(v || '').split(/[,，]/).map(x => x.tr
 const formatDate = value => { const d = new Date(value || 0); return Number.isNaN(d.getTime()) ? '' : new Intl.DateTimeFormat('zh-CN', { year:'numeric', month:'2-digit', day:'2-digit' }).format(d); };
 const plural = type => ({ quote:'quotes', image:'images', article:'articles' })[type];
 
-const state = { view:'quote', tag:'all', imageTag:'all', articleTag:'all', search:'', records:[], seed:Date.now(), objectUrls:new Map(), imageLimit:36, articleLimit:24 };
+const navigationType = performance.getEntriesByType?.('navigation')?.[0]?.type || 'navigate';
+const freshSeed = () => Date.now() + Math.floor(Math.random() * 1000000);
+const state = { view:'quote', tag:'all', imageTag:'all', articleTag:'all', search:'', records:[], seed:freshSeed(), objectUrls:new Map(), imageLimit:36, articleLimit:24 };
 let restoredHomeState = null;
 try { restoredHomeState = history.state?.sanqianHome || JSON.parse(sessionStorage.getItem(HOME_STATE_KEY) || 'null'); } catch (_) {}
 if (restoredHomeState) {
@@ -21,13 +23,15 @@ if (restoredHomeState) {
   if (typeof restoredHomeState.imageTag === 'string') state.imageTag = restoredHomeState.imageTag;
   if (typeof restoredHomeState.articleTag === 'string') state.articleTag = restoredHomeState.articleTag;
   if (typeof restoredHomeState.search === 'string') state.search = restoredHomeState.search;
-  if (Number.isFinite(Number(restoredHomeState.seed))) state.seed = Number(restoredHomeState.seed);
+  // Back/forward restores the same flow; a real reload intentionally gets a new shuffle.
+  if (navigationType === 'back_forward' && Number.isFinite(Number(restoredHomeState.seed))) state.seed = Number(restoredHomeState.seed);
   if (Number.isFinite(Number(restoredHomeState.imageLimit))) state.imageLimit = Number(restoredHomeState.imageLimit);
   if (Number.isFinite(Number(restoredHomeState.articleLimit))) state.articleLimit = Number(restoredHomeState.articleLimit);
 }
 let editing = null;
 let toastTimer = null;
 let resizeTimer = null;
+let imageMasonry = null;
 
 
 function homeSnapshot(){
@@ -153,9 +157,25 @@ function renderTraffic(){
   root.innerHTML=lanes.map((lane,laneIndex)=>{const dir=((state.seed+laneIndex*13)%2===0)?'left':'right';return `<div class="traffic-lane" style="--lane-index:${laneIndex}" data-direction="${dir}"><div class="lane-track"><div class="lane-set">${lane.map((q,i)=>quoteCard(q,laneIndex*20+i)).join('')}</div></div></div>`}).join('');
   requestAnimationFrame(()=>requestAnimationFrame(setupTrafficMotion));
 }
+function imageDisplayRatio(w,h){
+  const ratio=(Number(w)||1600)/(Number(h)||1200);
+  return Math.max(.72,Math.min(1.65,ratio));
+}
+function layoutImageMasonry(){
+  const grid=$('#imageGrid'); if(!grid)return;
+  if(imageMasonry){try{imageMasonry.destroy()}catch(_){} imageMasonry=null;}
+  if(!window.Masonry){grid.classList.remove('is-masonry');return;}
+  grid.classList.add('is-masonry');
+  const gutter=innerWidth<=700?8:12;
+  imageMasonry=new window.Masonry(grid,{itemSelector:'.image-card-wrap',columnWidth:'.image-sizer',gutter,percentPosition:true,transitionDuration:0,horizontalOrder:false});
+  $$('img',grid).forEach(img=>{if(!img.complete)img.addEventListener('load',()=>imageMasonry?.layout(),{once:true});});
+  requestAnimationFrame(()=>imageMasonry?.layout());
+}
 function renderImages(){
   const items=filteredImages(),shown=items.slice(0,state.imageLimit); $('#imageResultMeta').textContent=`${items.length} 张`; $('#imageEmpty').classList.toggle('hidden',items.length>0); $('#imageMoreWrap').classList.toggle('hidden',shown.length>=items.length);
-  $('#imageGrid').innerHTML=shown.map(item=>{const src=getImageSrc(item); const w=Number(item.width)||1600,h=Number(item.height)||1200; return `<article class="image-card-wrap"><a class="image-card-link" href="${esc(src)}" data-pswp-width="${w}" data-pswp-height="${h}" data-caption="${esc(item.caption||'')}" data-source="${esc(item.source||'')}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(item.caption||'图片')}" loading="lazy"><div class="image-card-overlay"><p>${esc(item.caption||'无题')}</p><small>${esc(item.source||'')}</small></div></a>${itemActions('image',item.id)}</article>`}).join(''); icons();
+  const grid=$('#imageGrid');
+  grid.innerHTML=`<div class="image-sizer" aria-hidden="true"></div>`+shown.map(item=>{const src=getImageSrc(item); const w=Number(item.width)||1600,h=Number(item.height)||1200,ratio=imageDisplayRatio(w,h),tall=h/w>1.55; return `<article class="image-card-wrap ${tall?'is-tall':''}"><a class="image-card-link" style="--image-ratio:${ratio}" href="${esc(src)}" data-pswp-width="${w}" data-pswp-height="${h}" data-caption="${esc(item.caption||'')}" data-source="${esc(item.source||'')}" target="_blank" rel="noopener"><img src="${esc(src)}" alt="${esc(item.caption||'图片')}" loading="lazy"><div class="image-card-overlay"><p>${esc(item.caption||'无题')}</p><small>${esc(item.source||'')}</small></div>${tall?'<span class="image-long-badge">长图</span>':''}</a>${itemActions('image',item.id)}</article>`}).join('');
+  layoutImageMasonry(); icons();
 }
 function articleExcerpt(item){return item.summary||String(item.body||'').replace(/\s+/g,' ').slice(0,150);}
 function renderArticles(){
@@ -208,7 +228,7 @@ function openComposer(type='quote',item=null){
     if(type==='image'){f.elements.caption.value=item.caption||'';f.elements.imageSource.value=item.source||'';f.elements.imageTag.value=(item.tags||['其它'])[0]||'其它';const src=getImageSrc(item);if(src){$('#imagePreview').src=src;$('#imagePreview').classList.remove('hidden');$('#uploadPlaceholder').classList.add('hidden');}}
     if(type==='article'){f.elements.articleTitle.value=item.title||'';f.elements.articleSummary.value=item.summary||'';f.elements.articleBody.value=item.body||'';f.elements.articleAuthor.value=item.author||'';f.elements.articleSource.value=item.source||'';f.elements.articleTag.value=(item.tags||['其它'])[0]||'其它';}
   }
-  syncComposerType(); $('#composer').showModal(); icons();
+  syncComposerType(); window.SANQIAN_DIALOGS?.open($('#composer')) || $('#composer').showModal(); icons();
 }
 async function readImageSize(file){try{const bitmap=await createImageBitmap(file);const out={width:bitmap.width,height:bitmap.height};bitmap.close?.();return out;}catch(_){return {width:1600,height:1200};}}
 async function reloadRecords(){ state.records=await STORE.getAll().catch(()=>[]); }
@@ -223,7 +243,7 @@ async function saveItem(e){
   } else {
     const title=String(fd.get('articleTitle')||'').trim(),body=String(fd.get('articleBody')||'').trim(); if(!title||!body)return showToast('请输入标题和正文'); item={...(original||{}),id:editing?.id||`local-a-${Date.now()}`,type,title,summary:String(fd.get('articleSummary')||'').trim(),body,author:String(fd.get('articleAuthor')||'').trim()||'来自网络',source:String(fd.get('articleSource')||'').trim(),tags:[String(fd.get('articleTag')||'其它').trim()||'其它'],createdAt:original?.createdAt||now};
   }
-  if(editing?.seed)item.__override=true; await STORE.put(item); await reloadRecords(); $('#composer').close(); renderCurrent(); showToast(editing?'已更新':'已保存'); editing=null;
+  if(editing?.seed)item.__override=true; await STORE.put(item); await reloadRecords(); window.SANQIAN_DIALOGS?.close($('#composer')) || $('#composer').close(); renderCurrent(); showToast(editing?'已更新':'已保存'); editing=null;
 }
 async function deleteItem(type,id){
   if(!editModeEnabled())return showToast('请先在设置中开启编辑模式');
@@ -241,10 +261,10 @@ function bindUI(){
   $('#quoteTags').addEventListener('click',e=>{const btn=e.target.closest('[data-tag]');if(!btn)return;state.tag=btn.dataset.tag||'all';renderQuoteFilters();renderTraffic();});
   $('#imageTags').addEventListener('click',e=>{const btn=e.target.closest('[data-tag]');if(!btn)return;state.imageTag=btn.dataset.tag||'all';state.imageLimit=36;renderImageFilters();renderImages();});
   $('#articleTags').addEventListener('click',e=>{const btn=e.target.closest('[data-tag]');if(!btn)return;state.articleTag=btn.dataset.tag||'all';state.articleLimit=24;renderArticleFilters();renderArticles();});
-  $('#shuffleButton').onclick=()=>{state.seed=Date.now()+Math.floor(Math.random()*10000);renderTraffic();}; $('#closeComposer').onclick=()=>$('#composer').close(); $('#composerForm').addEventListener('change',e=>{if(e.target.name==='type')syncComposerType();}); $('#composerForm').addEventListener('submit',saveItem);
+  $('#shuffleButton').onclick=()=>{state.seed=freshSeed();renderTraffic();}; $('#closeComposer').onclick=()=>window.SANQIAN_DIALOGS?.close($('#composer')) || $('#composer').close(); $('#composerForm').addEventListener('change',e=>{if(e.target.name==='type')syncComposerType();}); $('#composerForm').addEventListener('submit',saveItem);
   $('#imageInput').onchange=e=>{const file=e.target.files?.[0];if(!file)return;$('#imagePreview').src=URL.createObjectURL(file);$('#imagePreview').classList.remove('hidden');$('#uploadPlaceholder').classList.add('hidden');};
   $('#imageMore').onclick=()=>{state.imageLimit+=36;renderImages();}; $('#articleMore').onclick=()=>{state.articleLimit+=24;renderArticles();};
-  document.addEventListener('sanqian-settings-change',()=>{syncThemeButton();if(state.view==='quote')renderTraffic();}); window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.view==='quote')renderTraffic();},180);});
+  document.addEventListener('sanqian-settings-change',e=>{syncThemeButton();const changed=e.detail?.changed;if(state.view==='quote'&&['textSize','readingFont','siteFont','cardWeight'].includes(changed))requestAnimationFrame(setupTrafficMotion);}); window.addEventListener('resize',()=>{clearTimeout(resizeTimer);resizeTimer=setTimeout(()=>{if(state.view==='quote')renderTraffic();if(state.view==='image')layoutImageMasonry();},180);}); window.addEventListener('sanqian-masonry-ready',()=>{if(state.view==='image')layoutImageMasonry();});
   window.addEventListener('scroll',()=>$('#topbar')?.classList.toggle('scrolled',scrollY>4),{passive:true}); window.addEventListener('pagehide',persistHomeState); bindActions();
 }
 async function init(){

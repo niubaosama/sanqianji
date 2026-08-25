@@ -250,3 +250,86 @@ html[data-theme="dark"] .flow-tags span,html[data-theme="dark"] .reader-tag-link
 @media(max-width:700px){
   .reader-meta{align-items:flex-end}.reader-signature{min-width:0;max-width:72%}.reader-author-block{min-width:0}.reader-identity{gap:4px}.reader-meta-link{max-width:55vw;font-size:11px;padding:3px 5px}.reader-author-link{font-size:13px}.reader-tags{gap:5px}.reader-tag-link{height:24px;padding:0 7px;font-size:10px}.reader-replay-inline{width:38px;height:38px}.reader-quick-dialog{width:calc(100vw - 16px)}
 }
+
+/* v0.9.8 — sticky browsing, stable settings, compact media layout */
+html.modal-open{overflow:hidden!important;overscroll-behavior:none}
+html.modal-open body{overflow:hidden!important;overscroll-behavior:none}
+dialog[open],dialog[open] *{overscroll-behavior:contain}
+
+/* Counts live inside the view switch; reader keeps navigation quieter. */
+.view-btn{display:flex;align-items:center;justify-content:center;gap:7px}
+.view-count{min-width:17px;height:17px;padding:0 4px;display:grid;place-items:center;border-radius:999px;background:color-mix(in srgb,var(--text) 5%,transparent);color:var(--soft);font-size:9px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1}
+.view-btn.active .view-count{background:color-mix(in srgb,var(--text) 7%,transparent);color:var(--muted)}
+.reader-page .view-count{display:none}
+
+/* The toolbar is the persistent browse control directly beneath the fixed topbar. */
+.toolbar{position:sticky;z-index:64;top:var(--topbar-h);padding-top:12px;padding-bottom:12px;background:color-mix(in srgb,var(--bg) 91%,transparent);backdrop-filter:blur(22px) saturate(1.08);border-bottom:1px solid color-mix(in srgb,var(--line) 76%,transparent);box-shadow:0 8px 24px rgba(37,33,26,.025)}
+.media-toolbar{position:sticky;top:var(--topbar-h)}
+.quote-view,.image-section,.article-section{position:relative}
+
+/* Footer carries the project note after removing the overview block. */
+.site-footer{min-height:112px;display:grid;place-content:center;justify-items:center;gap:7px;text-align:center}
+.site-motto{max-width:min(760px,calc(100vw - 40px));margin:0;color:var(--muted);font-size:13px;line-height:1.65;letter-spacing:-.005em}
+.site-footer>span{font-size:11px;color:var(--soft)}
+
+/* Card display settings. */
+html[data-card-weight="normal"] .flow-card blockquote{font-weight:500}
+html[data-card-weight="medium"] .flow-card blockquote{font-weight:600}
+html[data-card-weight="bold"] .flow-card blockquote{font-weight:700}
+html[data-keyword-line="off"] .keyword-highlight{background-image:none!important;padding-bottom:0!important}
+html[data-keyword-thickness="thin"] .keyword-highlight{background-size:100% .20em!important;background-position:left calc(100% - .01em)!important}
+html[data-keyword-thickness="standard"] .keyword-highlight{background-size:100% .30em!important}
+html[data-keyword-thickness="bold"] .keyword-highlight{background-size:100% .43em!important;background-position:left calc(100% + .01em)!important}
+
+/* All modal surfaces scroll internally and never leak wheel/touch to the page. */
+.composer{width:min(740px,calc(100vw - 24px));max-height:min(82vh,720px);overflow:hidden;border-radius:22px}
+.composer-card{max-height:min(82vh,720px);display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;overflow:hidden;padding:24px}
+.composer-card>.form-stack{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding-right:2px}
+.composer-card>.form-stack::-webkit-scrollbar,.settings-list::-webkit-scrollbar{display:none}
+.composer-foot{margin-top:16px;padding-top:4px}
+.settings-dialog{overflow:hidden}
+.settings-card{max-height:min(82vh,720px);display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+.settings-list{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+
+/* Masonry image wall: short-column placement, with tall previews cropped only on the index page. */
+.image-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;columns:initial!important}
+.image-grid.is-masonry{display:block}
+.image-grid .image-sizer{display:none}
+.image-grid.is-masonry .image-sizer{display:block;width:calc((100% - 36px)/4);height:0;visibility:hidden}
+.image-grid.is-masonry .image-card-wrap{width:calc((100% - 36px)/4)}
+.image-card-wrap{margin-bottom:12px!important}
+.image-card-link{width:100%;aspect-ratio:var(--image-ratio,1.15);max-height:430px;min-height:190px;background:var(--surface-soft)}
+.image-card-link img{width:100%;height:100%!important;max-height:none!important;object-fit:cover;object-position:center;display:block}
+.image-long-badge{position:absolute;z-index:3;right:10px;top:10px;height:25px;padding:0 8px;display:grid;place-items:center;border-radius:999px;background:rgba(20,19,17,.60);backdrop-filter:blur(10px);color:#fff;font-size:10px;font-weight:650;letter-spacing:.04em;pointer-events:none}
+
+/* Article metadata is supporting information, not half of the card. */
+.article-card-link{grid-template-columns:minmax(0,1fr) minmax(120px,150px);gap:18px}
+.article-meta{gap:3px;font-size:11px;line-height:1.35;min-width:0}
+.article-meta strong{font-size:12.5px;font-weight:650}
+.article-meta span,.article-meta strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* Quick browse uses the project's normal reading scale. */
+.reader-quick-panel header small{font-size:12px;letter-spacing:.045em}
+.reader-quick-panel header strong{font-size:16px}
+.reader-quick-item{padding:14px 13px}
+.reader-quick-item span{font-size:17px;line-height:1.55}
+.reader-quick-item small{font-size:13px;max-width:190px}
+.reader-quick-empty{font-size:16px}
+
+@media(max-width:1100px){
+  .image-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .image-grid.is-masonry .image-sizer,.image-grid.is-masonry .image-card-wrap{width:calc((100% - 24px)/3)}
+}
+@media(max-width:700px){
+  .view-count{display:none}
+  .toolbar{top:var(--topbar-h);padding-top:10px;padding-bottom:10px}
+  .site-motto{font-size:12px}
+  .composer,.composer-card{max-height:calc(100vh - 28px)}
+  .composer-card{padding:18px 16px}
+  .image-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .image-grid.is-masonry .image-sizer,.image-grid.is-masonry .image-card-wrap{width:calc((100% - 8px)/2)}
+  .image-card-wrap{margin-bottom:8px!important}
+  .image-card-link{min-height:150px;max-height:340px}
+  .reader-quick-panel header small{font-size:11px}.reader-quick-panel header strong{font-size:15px}
+  .reader-quick-item span{font-size:15px}.reader-quick-item small{font-size:12px;max-width:110px}
+}
