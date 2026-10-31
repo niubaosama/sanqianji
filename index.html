@@ -9,27 +9,26 @@
   <script>
     (()=>{let s='system';try{s=JSON.parse(localStorage.getItem('sanqian-settings-v1')||'{}').theme||localStorage.getItem('sanqian-theme')||'system'}catch(_){}const d=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=s==='system'?(d?'dark':'light'):s})();
   </script>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/photoswipe@5.4.4/dist/photoswipe.css" />
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap" media="print" onload="this.media='all'">
+  <link rel="stylesheet" href="./assets/vendor/photoswipe/photoswipe.css?v=0.10.0" />
   <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
-  <link rel="stylesheet" href="./assets/css/styles.css" />
+  <link rel="stylesheet" href="./assets/css/styles.css?v=0.10.0" />
 </head>
 <body class="home-page" data-active-view="quote">
   <div id="topbarMount"></div>
 
-  <aside class="search-panel" id="searchPanel" aria-hidden="true">
-    <div class="search-panel-inner"><i data-lucide="search"></i><input id="searchInput" type="search" placeholder="搜索内容、作者、来源或标签" autocomplete="off" /><button id="clearSearch" type="button">清除</button></div>
+  <div class="notice" id="storageError" role="alert" hidden><span id="storageErrorText"></span><button class="quiet-btn" id="retryLoad" type="button">重新读取</button></div>
+  <aside class="search-panel" id="searchPanel" hidden aria-label="内容搜索">
+    <div class="search-panel-inner"><i data-lucide="search"></i><input id="searchInput" type="search" aria-label="搜索内容、作者、来源或标签" maxlength="200" placeholder="搜索内容、作者、来源或标签" autocomplete="off" /><button id="clearSearch" type="button">清除</button></div>
   </aside>
 
-  <main>
+  <main id="mainContent">
+    <div class="result-context" id="resultContext" hidden><span id="filterSummary" role="status"></span><button class="text-btn" id="clearFilters" type="button">清除筛选</button></div>
     <section class="quote-view" id="quoteView">
       <div class="toolbar">
         <div class="filter-strip quote-tag-filter" id="quoteTags" aria-label="句子标签"></div>
-        <div class="toolbar-end"><span class="result-meta" id="quoteResultMeta">0 / 0</span><button class="quiet-btn" id="shuffleButton"><i data-lucide="shuffle"></i><span>另看一组</span></button></div>
+        <div class="toolbar-end"><span class="result-meta" id="quoteResultMeta"></span><button class="quiet-btn" id="pauseFlow" type="button" aria-label="暂停流动" aria-pressed="false"><i data-lucide="pause"></i><span>暂停</span></button><button class="quiet-btn" id="toggleLayout" type="button" aria-label="切换到静态浏览"><i data-lucide="layout-grid"></i><span>静态浏览</span></button><button class="quiet-btn" id="shuffleButton" type="button" aria-label="另看一组"><i data-lucide="shuffle"></i><span>另看一组</span></button></div>
       </div>
-      <section class="traffic-stage" id="trafficStage" aria-live="polite"></section>
+      <section class="traffic-stage" id="trafficStage" aria-label="摘句"></section><div class="section-more" id="quoteMoreWrap" hidden><button class="load-more" id="quoteMore" type="button">加载更多摘句</button></div>
     </section>
 
     <section class="image-section hidden" id="imageSection">
@@ -39,7 +38,7 @@
       </div>
       <div class="image-grid pswp-gallery" id="imageGrid"></div>
       <div class="section-more hidden" id="imageMoreWrap"><button class="load-more" id="imageMore">加载更多</button></div>
-      <div class="empty-state hidden" id="imageEmpty">暂无图片</div>
+      <div class="empty-state hidden" id="imageEmpty"></div>
     </section>
 
     <section class="article-section hidden" id="articleSection">
@@ -49,39 +48,51 @@
       </div>
       <div class="article-grid" id="articleGrid"></div>
       <div class="section-more hidden" id="articleMoreWrap"><button class="load-more" id="articleMore">加载更多</button></div>
-      <div class="empty-state hidden" id="articleEmpty">暂无文章</div>
+      <div class="empty-state hidden" id="articleEmpty"></div>
     </section>
   </main>
 
-  <footer class="site-footer"><p class="site-motto">叁为万物肇始，仟喻山海万千；雧者，群鸟栖木，万物汇归之所。谓之叁仟集</p><span>v0.9.9.1</span></footer>
+  <footer class="site-footer"><p class="site-motto">叁为万物肇始，仟喻山海万千；雧者，群鸟栖木，万物汇归之所。谓之叁仟集</p><span>v0.10.0 · 内容留在本地，记得定期备份</span></footer>
 
-  <dialog class="composer" id="composer">
+  <dialog class="composer" id="composer" aria-labelledby="composerTitle">
     <form class="composer-card" id="composerForm">
       <header class="composer-head"><div><span class="dialog-kicker" id="composerKicker">新收录</span><h2 id="composerTitle">添加内容</h2></div><button class="close-btn" id="closeComposer" type="button" aria-label="关闭"><i data-lucide="x"></i></button></header>
       <div class="segmented" id="composerTypeSwitch">
         <label><input type="radio" name="type" value="quote" checked><span>句子</span></label><label><input type="radio" name="type" value="image"><span>图片</span></label><label><input type="radio" name="type" value="article"><span>文章</span></label>
       </div>
+      <p class="form-error" id="composerError" role="alert" hidden></p>
       <div id="quoteFields" class="form-stack">
         <label class="field"><span>内容</span><textarea name="content" rows="6" placeholder="输入句子或片段"></textarea></label>
         <div class="form-row"><label class="field"><span>作者</span><input name="author" placeholder="来自网络" /></label><label class="field"><span>来源</span><input name="quoteSource" placeholder="可选" /></label></div>
-        <div class="form-row"><label class="field"><span>类型</span><select name="kind"><option value="quote">名言</option><option value="network">来自网络</option></select></label><label class="field"><span>标签</span><input name="quoteTags" placeholder="最多 2 个" /></label></div>
+        <div class="form-row"><label class="field"><span>类型</span><select name="kind"><option value="quote">名言</option><option value="network">来自网络</option></select></label><label class="field"><span>标签</span><input name="quoteTags" placeholder="最多 2 个，用逗号分隔" aria-describedby="quoteTagHint" /></label></div>
+        <small class="field-hint" id="quoteTagHint">用逗号分隔，或点选已有标签。</small><div class="tag-suggestions" id="tagSuggestions" aria-label="已有摘句标签"></div>
       </div>
       <div id="imageFields" class="form-stack hidden">
         <label class="upload-zone"><input id="imageInput" type="file" accept="image/*" /><div id="uploadPlaceholder"><i data-lucide="image-plus"></i><span>选择图片</span><small>JPG · PNG · WEBP · GIF</small></div><img id="imagePreview" class="hidden" alt="图片预览" /></label>
-        <label class="field"><span>说明</span><textarea name="caption" rows="3" placeholder="可选"></textarea></label><div class="form-row"><label class="field"><span>来源</span><input name="imageSource" placeholder="可选" /></label><label class="field"><span>分类</span><input name="imageTag" value="其它" placeholder="其它" /></label></div>
+        <p class="subtle" id="imageFileMeta"></p><label class="field"><span>说明</span><textarea name="caption" rows="3" placeholder="可选"></textarea></label><div class="form-row"><label class="field"><span>来源</span><input name="imageSource" placeholder="可选" /></label><label class="field"><span>分类</span><input name="imageTag" list="knownImageTags" value="其它" placeholder="其它" /></label></div>
       </div>
       <div id="articleFields" class="form-stack hidden">
         <label class="field"><span>标题</span><input name="articleTitle" placeholder="文章标题" /></label><label class="field"><span>摘要</span><textarea name="articleSummary" rows="3" placeholder="可选"></textarea></label><label class="field"><span>正文</span><textarea name="articleBody" rows="8" placeholder="输入正文，空行会保留为段落"></textarea></label>
         <div class="form-row"><label class="field"><span>作者</span><input name="articleAuthor" placeholder="来自网络" /></label><label class="field"><span>来源</span><input name="articleSource" placeholder="可选" /></label></div>
-        <label class="field"><span>分类</span><input name="articleTag" value="其它" placeholder="其它" /></label>
+        <label class="field"><span>分类</span><input name="articleTag" list="knownArticleTags" value="其它" placeholder="其它" /></label>
       </div>
-      <footer class="composer-foot"><button class="save-btn" type="submit">保存</button></footer>
+      <footer class="composer-foot"><span class="status-line" id="draftStatus" role="status">输入后自动保存草稿</span><div class="composer-actions"><button class="text-btn" id="discardDraft" type="button">丢弃草稿</button><button class="save-btn" id="saveContent" type="submit">保存</button></div></footer>
     </form>
   </dialog>
 
-  <div id="settingsMount"></div><div class="toast" id="toast"></div>
-  <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.js" onload="window.lucide?.createIcons?.()"></script>
-  <script src="https://cdn.jsdelivr.net/npm/masonry-layout@4.2.2/dist/masonry.pkgd.min.js" onload="window.dispatchEvent(new Event('sanqian-masonry-ready'))"></script>
-  <script src="./assets/js/shell.js"></script><script src="./assets/js/settings.js"></script><script src="./assets/js/keywords.js"></script><script src="./assets/data/content.js"></script><script src="./assets/js/data-store.js"></script><script src="./assets/js/app.js"></script><script type="module" src="./assets/js/gallery.js"></script>
+  <datalist id="knownImageTags"></datalist><datalist id="knownArticleTags"></datalist>
+  <div id="settingsMount"></div><div class="toast" id="toast" role="status"></div>
+  <script src="./assets/vendor/lucide/lucide.js?v=0.10.0"></script>
+  <script src="./assets/js/shell.js?v=0.10.0"></script>
+  <script src="./assets/js/common.js?v=0.10.0"></script>
+  <script src="./assets/data/content.js?v=0.10.0"></script>
+  <script src="./assets/js/data-store.js?v=0.10.0"></script>
+  <script src="./assets/js/keywords.js?v=0.10.0"></script>
+  <script src="./assets/js/settings.js?v=0.10.0"></script>
+  <script src="./assets/js/backup.js?v=0.10.0"></script>
+  <script src="./assets/vendor/masonry-layout/masonry.pkgd.min.js?v=0.10.0"></script>
+  <script src="./assets/js/composer.js?v=0.10.0"></script>
+  <script src="./assets/js/app.js?v=0.10.0"></script>
+  <script type="module" src="./assets/js/gallery.js?v=0.10.0"></script>
 </body>
 </html>

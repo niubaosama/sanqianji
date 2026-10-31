@@ -1,83 +1,50 @@
 (() => {
-  const topbar = `
-  <header class="topbar" id="topbar">
-    <a class="brand" href="./index.html#quote" aria-label="叁仟雧首页">
-      <span class="brand-mark" aria-hidden="true">雧</span>
-      <span class="brand-name">叁仟雧</span>
-    </a>
-    <nav class="view-switch" aria-label="内容类型">
-      <a class="view-btn" data-nav-view="quote" href="./index.html#quote"><span>摘句</span><small class="view-count" id="quoteStat">0</small></a>
-      <a class="view-btn" data-nav-view="image" href="./index.html#image"><span>图集</span><small class="view-count" id="imageStat">0</small></a>
-      <a class="view-btn" data-nav-view="article" href="./index.html#article"><span>长文</span><small class="view-count" id="articleStat">0</small></a>
-    </nav>
-    <div class="top-actions">
-      <button class="icon-btn" id="searchToggle" aria-label="搜索" title="搜索"><i data-lucide="search"></i></button>
-      <button class="icon-btn" id="themeToggle" aria-label="切换明暗模式" title="切换明暗模式"><i data-lucide="moon"></i></button>
-      <button class="icon-btn" id="settingsToggle" aria-label="设置" title="设置"><i data-lucide="settings-2"></i></button>
-      <button class="add-btn" id="openComposer"><i data-lucide="plus"></i><span>收录</span></button>
-    </div>
-  </header>`;
-
-  const settings = `
-  <dialog class="settings-dialog" id="settingsDialog">
-    <form class="settings-card" method="dialog">
-      <header class="settings-head">
-        <div><span class="dialog-kicker">设置</span><h2>显示与阅读</h2></div>
-        <button class="close-btn" type="button" data-settings-close aria-label="关闭"><i data-lucide="x"></i></button>
-      </header>
-      <div class="settings-list">
-        <label class="setting-row"><span><b>外观</b><small>跟随系统或固定主题</small></span><select data-setting="theme"><option value="system">跟随系统</option><option value="light">浅色</option><option value="dark">深色</option></select></label>
-        <label class="setting-row"><span><b>字号</b><small>影响列表与阅读正文</small></span><select data-setting="textSize"><option value="compact">较小</option><option value="standard">标准</option><option value="large">较大</option></select></label>
-        <label class="setting-row"><span><b>卡片字重</b><small>只影响摘句卡片正文</small></span><select data-setting="cardWeight"><option value="normal">正常</option><option value="medium">中等</option><option value="bold">加粗</option></select></label>
-        <label class="setting-row"><span><b>全站字体</b><small>修改时同步阅读字体</small></span><select data-setting="siteFont"><option value="system">系统默认</option><option value="noto-sans">思源黑体</option><option value="noto-serif">思源宋体</option><option value="wenkai">霞鹜文楷</option><option value="xiaowei">站酷小薇</option><option value="brush">毛笔手写</option></select></label>
-        <label class="setting-row"><span><b>阅读字体</b><small>只影响句子与文章正文</small></span><select data-setting="readingFont"><option value="system">系统默认</option><option value="noto-sans">思源黑体</option><option value="noto-serif">思源宋体</option><option value="wenkai">霞鹜文楷</option><option value="xiaowei">站酷小薇</option><option value="brush">毛笔手写</option></select></label>
-        <label class="setting-row setting-switch"><span><b>关键词线</b><small>卡片与阅读页的手写标记</small></span><input type="checkbox" data-setting="keywordLine"><i></i></label>
-        <label class="setting-row"><span><b>关键词线粗细</b><small>调整手写标记的笔触</small></span><select data-setting="keywordThickness"><option value="thin">细</option><option value="standard">标准</option><option value="bold">粗</option></select></label>
-        <label class="setting-row"><span><b>卡片速度</b><small>统一调整车流速度</small></span><select data-setting="cardSpeed"><option value="50">50%</option><option value="75">75%</option><option value="100">100%</option><option value="125">125%</option><option value="150">150%</option></select></label>
-        <label class="setting-row"><span><b>动画</b><small>减少位移与氛围动画</small></span><select data-setting="motion"><option value="standard">标准</option><option value="reduced">减少</option></select></label>
-        <label class="setting-row setting-switch"><span><b>打字机</b><small>进入句子时逐字显示</small></span><input type="checkbox" data-setting="typewriter"><i></i></label>
-        <label class="setting-row"><span><b>打字速度</b><small>只影响打字机效果</small></span><select data-setting="typingSpeed"><option value="slow">慢</option><option value="standard">标准</option><option value="fast">快</option></select></label>
-        <label class="setting-row setting-switch"><span><b>编辑模式</b><small>显示编辑与删除操作</small></span><input type="checkbox" data-setting="editMode"><i></i></label>
-      </div>
-    </form>
-  </dialog>`;
-
-  const topMount = document.getElementById('topbarMount');
-  if (topMount) topMount.outerHTML = topbar;
-  const settingsMount = document.getElementById('settingsMount');
-  if (settingsMount) settingsMount.outerHTML = settings;
-
-  // One modal lock for settings, composer and reader quick browse.
-  let lockCount = 0;
-  function lock(dialog) {
-    if (!dialog || dialog.dataset.scrollLocked === '1') return;
-    dialog.dataset.scrollLocked = '1';
-    lockCount += 1;
-    document.documentElement.classList.add('modal-open');
+  const fontOptions = [['system','系统默认'],['noto-sans','思源黑体'],['noto-serif','思源宋体'],['wenkai','霞鹜文楷'],['xiaowei','站酷小薇'],['brush','毛笔手写']];
+  function select(key, title, help, options) {
+    return '<label class="setting-row"><span><b>' + title + '</b><small>' + help + '</small></span><select data-setting="' + key + '">' + options.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select></label>';
   }
-  function unlock(dialog) {
-    if (!dialog || dialog.dataset.scrollLocked !== '1') return;
-    delete dialog.dataset.scrollLocked;
-    lockCount = Math.max(0, lockCount - 1);
-    if (!lockCount) document.documentElement.classList.remove('modal-open');
+  function toggle(key, title, help) {
+    return '<label class="setting-row setting-switch"><span><b>' + title + '</b><small>' + help + '</small></span><input type="checkbox" data-setting="' + key + '"><i aria-hidden="true"></i></label>';
   }
-  function bind(dialog) {
-    if (!dialog || dialog.dataset.modalLockBound === '1') return;
-    dialog.dataset.modalLockBound = '1';
-    dialog.addEventListener('close', () => unlock(dialog));
-  }
-  function open(dialog) {
-    if (!dialog) return;
-    bind(dialog);
-    if (!dialog.open) dialog.showModal();
-    lock(dialog);
-  }
-  function close(dialog) {
-    if (dialog?.open) dialog.close();
-  }
-  window.SANQIAN_DIALOGS = { open, close, lock, unlock };
-
-  let active = document.body.dataset.activeView || 'quote';
-  if (document.body.classList.contains('reader-page')) active = new URLSearchParams(location.search).get('type') === 'article' ? 'article' : 'quote';
-  document.querySelectorAll('[data-nav-view]').forEach(el => el.classList.toggle('active', el.dataset.navView === active));
+  document.getElementById('topbarMount').outerHTML =
+    '<header class="topbar" id="topbar"><a class="brand" href="./index.html#quote" aria-label="叁仟雧首页"><span class="brand-mark" aria-hidden="true">雧</span><span class="brand-name">叁仟雧</span></a>' +
+    '<nav class="view-switch" aria-label="内容类型">' + [['quote','摘句'],['image','图集'],['article','长文']].map(x => '<a class="view-btn" data-nav-view="' + x[0] + '" href="./index.html#' + x[0] + '"><span>' + x[1] + '</span><small class="view-count" id="' + x[0] + 'Stat">0</small></a>').join('') + '</nav>' +
+    '<div class="top-actions"><button class="icon-btn" id="searchToggle" type="button" aria-label="搜索" title="搜索" aria-expanded="false"><i data-lucide="search"></i></button>' +
+    '<button class="icon-btn" id="themeToggle" type="button" aria-label="切换明暗模式" title="切换明暗模式"><i data-lucide="moon"></i></button><button class="icon-btn" id="settingsToggle" type="button" aria-label="设置" title="设置"><i data-lucide="settings-2"></i></button>' +
+    '<button class="add-btn" id="openComposer" type="button" aria-label="收录内容"><i data-lucide="plus"></i><span>收录</span></button></div></header>';
+  document.getElementById('settingsMount').outerHTML =
+    '<dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle"><section class="settings-card"><header class="settings-head"><div><span class="dialog-kicker">让阅读更合心意</span><h2 id="settingsTitle">设置</h2></div><button class="close-btn" type="button" data-settings-close aria-label="关闭设置"><i data-lucide="x"></i></button></header>' +
+    '<nav class="settings-tabs" role="tablist" aria-label="设置分类">' + [['appearance','外观'],['reading','阅读'],['data','内容与备份']].map((x,i) => '<button type="button" role="tab" id="tab-' + x[0] + '" data-settings-tab="' + x[0] + '" aria-controls="panel-' + x[0] + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '">' + x[1] + '</button>').join('') + '</nav>' +
+    '<div class="settings-preview" id="settingsPreview"><small>阅读预览</small><p id="previewQuote">愿你始终保有向前走的勇气，也有慢下来的从容。</p><span>调整即时生效，自动保存到当前浏览器</span></div>' +
+    '<div class="settings-list"><section id="panel-appearance" role="tabpanel" aria-labelledby="tab-appearance">' +
+    select('theme','外观','跟随系统或固定主题',[['system','跟随系统'],['light','浅色'],['dark','深色']]) +
+    select('siteFont','全站字体','修改时同步阅读字体',fontOptions) +
+    select('cardWeight','卡片字重','只影响摘句卡片正文',[['normal','正常'],['medium','中等'],['bold','加粗']]) +
+    select('cardSpeed','流动速度','暂停可直接使用首页按钮',[['50','50%'],['75','75%'],['100','100%'],['125','125%'],['150','150%']]) +
+    select('motion','动画','减少动画时自动使用静态浏览',[['standard','标准'],['reduced','减少']]) + '</section>' +
+    '<section id="panel-reading" role="tabpanel" aria-labelledby="tab-reading" hidden>' +
+    select('textSize','字号','影响摘句与阅读正文',[['compact','较小'],['standard','标准'],['large','较大']]) +
+    select('readingFont','阅读字体','只影响句子与文章正文',fontOptions) +
+    toggle('keywordLine','关键词线','少量手写标记，帮助停留与回味') +
+    select('keywordThickness','标记粗细','调整关键词笔触',[['thin','细'],['standard','标准'],['bold','粗']]) +
+    toggle('typewriter','打字机','可通过阅读页重播按钮立即显示全文') +
+    select('typingSpeed','打字速度','减少动画时直接显示全文',[['slow','慢'],['standard','标准'],['fast','快']]) +
+    toggle('wheelNavigation','滚轮切换摘句','默认关闭；开启后在正文边界切换') + '</section>' +
+    '<section id="panel-data" role="tabpanel" aria-labelledby="tab-data" hidden>' +
+    toggle('editMode','编辑模式','显示编辑与删除操作，删除后可在下方恢复') +
+    '<div class="data-section"><h3>完整备份</h3><p id="dataSummary" class="subtle">正在读取内容…</p><p class="subtle">个人收录保存在当前浏览器中。完整备份包含图片原文件、修改与删除记录、草稿、喜欢和设置，可用于迁移到其他地址或浏览器。</p>' +
+    '<div class="data-actions"><button class="save-btn" type="button" id="backupExport">导出完整备份</button><label class="file-button">选择备份文件<input type="file" id="backupFile" accept=".json,application/json" aria-label="选择备份文件"></label></div>' +
+    '<p id="backupStatus" class="status-line" role="status">恢复前先校验文件并预览，不会直接覆盖内容。</p><p id="backupPreview" class="restore-preview" hidden></p>' +
+    '<div class="data-actions"><button class="quiet-btn danger" id="backupRestore" type="button" disabled>确认恢复此备份</button><button class="quiet-btn" id="backupUndo" type="button" disabled>撤销上次恢复</button></div></div>' +
+    '<details class="data-section"><summary>未完成草稿 <span id="draftCount">0</span></summary><div id="draftList"></div></details>' +
+    '<details class="data-section"><summary>最近删除 <span id="deletedCount">0</span></summary><p class="subtle">点击恢复可找回此版本保留的删除记录；旧版本已彻底删除的本地记录需从备份恢复。</p><div id="deletedList"></div></details>' +
+    '</section></div></section></dialog>';
+  function syncLock() { document.documentElement.classList.toggle('modal-open', !!document.querySelector('dialog[open]')); }
+  function open(dialog) { if (dialog && !dialog.open) dialog.showModal(); syncLock(); return true; }
+  function close(dialog) { if (dialog?.open) dialog.close(); syncLock(); return true; }
+  document.querySelectorAll('dialog').forEach(dialog => {
+    new MutationObserver(syncLock).observe(dialog, { attributes: true, attributeFilter: ['open'] });
+    dialog.addEventListener('close', syncLock);
+  });
+  window.SANQIAN_DIALOGS = { open, close };
 })();

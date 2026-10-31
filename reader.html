@@ -8,15 +8,14 @@
   <script>
     (()=>{let s='system';try{s=JSON.parse(localStorage.getItem('sanqian-settings-v1')||'{}').theme||localStorage.getItem('sanqian-theme')||'system'}catch(_){}const d=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=s==='system'?(d?'dark':'light'):s})();
   </script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=LXGW+WenKai&family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Serif+SC:wght@400;500;600;700&family=ZCOOL+XiaoWei&display=swap" media="print" onload="this.media='all'">
   <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
-  <link rel="stylesheet" href="./assets/css/styles.css" />
+  <link rel="stylesheet" href="./assets/css/styles.css?v=0.10.0" />
 </head>
 <body class="reader-page" data-active-view="quote">
   <div id="topbarMount"></div>
+  <div class="reader-context"><a class="reader-back" id="readerHome" href="./index.html#quote"><i data-lucide="arrow-left"></i>返回浏览</a><span id="readerPosition" role="status">正在读取…</span><small id="readerHelp">← → 切换 · 横向轻扫</small></div>
   <main class="reader-stage">
+    <section class="empty-state" id="readerEmpty"><h1 id="readerEmptyTitle">正在读取内容…</h1><p id="readerEmptyText"></p><div class="data-actions"><a class="quiet-btn" href="./index.html#quote">返回首页</a><button class="quiet-btn" id="readerRetry" type="button" hidden>重新读取</button></div></section>
     <dialog class="reader-quick-dialog" id="readerQuickPanel" aria-labelledby="readerQuickTitle">
       <section class="reader-quick-panel">
         <header><div><small id="readerQuickKind">快捷浏览</small><strong id="readerQuickTitle"></strong></div><button type="button" id="readerQuickClose" aria-label="关闭"><i data-lucide="x"></i></button></header>
@@ -24,7 +23,7 @@
       </section>
     </dialog>
     <article class="reader-content reader-quote hidden" id="quoteReader">
-      <blockquote id="readerQuote"><span id="readerTyping"></span></blockquote>
+      <blockquote id="readerQuote"><span class="sr-only" id="readerAccessibleQuote"></span><span id="readerTyping" aria-hidden="true"></span></blockquote>
       <footer class="reader-meta">
         <div class="reader-meta-actions">
           <button class="reader-like" id="readerLike" type="button" aria-label="喜欢"><i data-lucide="heart"></i><b id="readerLikes">0</b></button>
@@ -52,8 +51,15 @@
     <button class="dock-mode" id="browseMode" type="button" aria-label="切换浏览模式" title="顺序浏览 · 点击切换"><span class="dock-mode-glyph"><i data-lucide="list-ordered"></i></span></button>
     <button class="dock-nav dock-next" id="nextItem" type="button" aria-label="下一条" title="下一条"><span class="dock-nav-icon"><i data-lucide="chevron-right"></i></span></button>
   </nav>
-  <div id="settingsMount"></div>
-  <script defer src="https://unpkg.com/lucide@latest/dist/umd/lucide.js" onload="window.lucide?.createIcons?.()"></script>
-  <script src="./assets/js/shell.js"></script><script src="./assets/js/settings.js"></script><script src="./assets/js/keywords.js"></script><script src="./assets/data/content.js"></script><script src="./assets/js/data-store.js"></script><script src="./assets/js/reader.js"></script>
+  <div id="settingsMount"></div><div class="toast" id="toast" role="status"></div>
+  <script src="./assets/vendor/lucide/lucide.js?v=0.10.0"></script>
+  <script src="./assets/js/shell.js?v=0.10.0"></script>
+  <script src="./assets/js/common.js?v=0.10.0"></script>
+  <script src="./assets/data/content.js?v=0.10.0"></script>
+  <script src="./assets/js/data-store.js?v=0.10.0"></script>
+  <script src="./assets/js/keywords.js?v=0.10.0"></script>
+  <script src="./assets/js/settings.js?v=0.10.0"></script>
+  <script src="./assets/js/backup.js?v=0.10.0"></script>
+  <script src="./assets/js/reader.js?v=0.10.0"></script>
 </body>
 </html>
