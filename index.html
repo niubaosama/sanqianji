@@ -9,9 +9,9 @@
   <script>
     (()=>{let s='system';try{s=JSON.parse(localStorage.getItem('sanqian-settings-v1')||'{}').theme||localStorage.getItem('sanqian-theme')||'system'}catch(_){}const d=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=s==='system'?(d?'dark':'light'):s})();
   </script>
-  <link rel="stylesheet" href="./assets/vendor/photoswipe/photoswipe.css?v=0.10.0" />
+  <link rel="stylesheet" href="./assets/vendor/photoswipe/photoswipe.css?v=0.10.1" />
   <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
-  <link rel="stylesheet" href="./assets/css/styles.css?v=0.10.0" />
+  <link rel="stylesheet" href="./assets/css/styles.css?v=0.10.1" />
 </head>
 <body class="home-page" data-active-view="quote">
   <div id="topbarMount"></div>
@@ -22,11 +22,10 @@
   </aside>
 
   <main id="mainContent">
-    <div class="result-context" id="resultContext" hidden><span id="filterSummary" role="status"></span><button class="text-btn" id="clearFilters" type="button">清除筛选</button></div>
     <section class="quote-view" id="quoteView">
       <div class="toolbar">
         <div class="filter-strip quote-tag-filter" id="quoteTags" aria-label="句子标签"></div>
-        <div class="toolbar-end"><span class="result-meta" id="quoteResultMeta"></span><button class="quiet-btn" id="pauseFlow" type="button" aria-label="暂停流动" aria-pressed="false"><i data-lucide="pause"></i><span>暂停</span></button><button class="quiet-btn" id="toggleLayout" type="button" aria-label="切换到静态浏览"><i data-lucide="layout-grid"></i><span>静态浏览</span></button><button class="quiet-btn" id="shuffleButton" type="button" aria-label="另看一组"><i data-lucide="shuffle"></i><span>另看一组</span></button></div>
+        <div class="toolbar-end"><button class="quiet-btn" id="pauseFlow" type="button" aria-label="暂停流动" aria-pressed="false"><i data-lucide="pause"></i><span>暂停</span></button><button class="quiet-btn" id="toggleLayout" type="button" aria-label="切换到静态浏览"><i data-lucide="layout-grid"></i><span>静态浏览</span></button><button class="quiet-btn" id="shuffleButton" type="button" aria-label="随机"><i data-lucide="shuffle"></i><span>随机</span></button></div>
       </div>
       <section class="traffic-stage" id="trafficStage" aria-label="摘句"></section><div class="section-more" id="quoteMoreWrap" hidden><button class="load-more" id="quoteMore" type="button">加载更多摘句</button></div>
     </section>
@@ -34,7 +33,7 @@
     <section class="image-section hidden" id="imageSection">
       <div class="toolbar media-toolbar">
         <div class="filter-strip media-tag-filter" id="imageTags" aria-label="图集分类"></div>
-        <div class="toolbar-end"><span class="result-meta" id="imageResultMeta">0 张</span></div>
+        <div class="toolbar-end"></div>
       </div>
       <div class="image-grid pswp-gallery" id="imageGrid"></div>
       <div class="section-more hidden" id="imageMoreWrap"><button class="load-more" id="imageMore">加载更多</button></div>
@@ -44,7 +43,7 @@
     <section class="article-section hidden" id="articleSection">
       <div class="toolbar media-toolbar">
         <div class="filter-strip media-tag-filter" id="articleTags" aria-label="长文分类"></div>
-        <div class="toolbar-end"><span class="result-meta" id="articleResultMeta">0 篇</span></div>
+        <div class="toolbar-end"></div>
       </div>
       <div class="article-grid" id="articleGrid"></div>
       <div class="section-more hidden" id="articleMoreWrap"><button class="load-more" id="articleMore">加载更多</button></div>
@@ -52,7 +51,7 @@
     </section>
   </main>
 
-  <footer class="site-footer"><p class="site-motto">叁为万物肇始，仟喻山海万千；雧者，群鸟栖木，万物汇归之所。谓之叁仟集</p><span>v0.10.0 · 内容留在本地，记得定期备份</span></footer>
+  <footer class="site-footer"><p class="site-motto">叁为万物肇始，仟喻山海万千；雧者，群鸟栖木，万物汇归之所。谓之叁仟集</p><span>v0.10.1 · 内容留在本地，记得定期备份</span></footer>
 
   <dialog class="composer" id="composer" aria-labelledby="composerTitle">
     <form class="composer-card" id="composerForm">
@@ -82,17 +81,18 @@
 
   <datalist id="knownImageTags"></datalist><datalist id="knownArticleTags"></datalist>
   <div id="settingsMount"></div><div class="toast" id="toast" role="status"></div>
-  <script src="./assets/vendor/lucide/lucide.js?v=0.10.0"></script>
-  <script src="./assets/js/shell.js?v=0.10.0"></script>
-  <script src="./assets/js/common.js?v=0.10.0"></script>
-  <script src="./assets/data/content.js?v=0.10.0"></script>
-  <script src="./assets/js/data-store.js?v=0.10.0"></script>
-  <script src="./assets/js/keywords.js?v=0.10.0"></script>
-  <script src="./assets/js/settings.js?v=0.10.0"></script>
-  <script src="./assets/js/backup.js?v=0.10.0"></script>
-  <script src="./assets/vendor/masonry-layout/masonry.pkgd.min.js?v=0.10.0"></script>
-  <script src="./assets/js/composer.js?v=0.10.0"></script>
-  <script src="./assets/js/app.js?v=0.10.0"></script>
-  <script type="module" src="./assets/js/gallery.js?v=0.10.0"></script>
+  <script src="./assets/vendor/lucide/lucide.js?v=0.10.1"></script>
+  <script src="./assets/js/shell.js?v=0.10.1"></script>
+  <script src="./assets/js/common.js?v=0.10.1"></script>
+  <script src="./assets/js/selects.js?v=0.10.1"></script>
+  <script src="./assets/data/content.js?v=0.10.1"></script>
+  <script src="./assets/js/data-store.js?v=0.10.1"></script>
+  <script src="./assets/js/keywords.js?v=0.10.1"></script>
+  <script src="./assets/js/settings.js?v=0.10.1"></script>
+  <script src="./assets/js/backup.js?v=0.10.1"></script>
+  <script src="./assets/vendor/masonry-layout/masonry.pkgd.min.js?v=0.10.1"></script>
+  <script src="./assets/js/composer.js?v=0.10.1"></script>
+  <script src="./assets/js/app.js?v=0.10.1"></script>
+  <script type="module" src="./assets/js/gallery.js?v=0.10.1"></script>
 </body>
 </html>

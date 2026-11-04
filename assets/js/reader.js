@@ -24,7 +24,7 @@
     $('browseMode').innerHTML = '<span class="dock-mode-glyph"><i data-lucide="' + (browseMode === 'random' ? 'shuffle' : 'list-ordered') + '"></i></span>';
     $('browseMode').setAttribute('aria-label','当前' + (browseMode === 'random' ? '随机浏览' : '顺序浏览') + '，点击切换');
     $('browseMode').title = browseMode === 'random' ? '随机浏览，上一条返回读过的内容' : '顺序浏览，点击切换';
-    $('readerHelp').textContent = '← → 切换 · 左右轻扫' + (SETTINGS.get().wheelNavigation ? ' · 滚轮切换已开启' : ' · 滚动阅读');
+    $('readerHelp').textContent = '滚轮 / ← → 切换 · 长内容先滚动阅读';
     C.icons();
   }
   function syncLike() {
@@ -172,12 +172,13 @@
     if (e.key === 'ArrowLeft') { e.preventDefault(); previous(); }
   });
   window.addEventListener('wheel',e => {
-    if (!SETTINGS.get().wheelNavigation || modalOpen() || type !== 'quote' || transitioning || e.ctrlKey || getSelection()?.toString()) return;
+    if (modalOpen() || $('readerDock').hidden || transitioning || e.ctrlKey || getSelection()?.toString() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    const delta = e.deltaY * (e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1);
     const atTop = scrollY <= 1, atBottom = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
     if ((e.deltaY > 0 && !atBottom) || (e.deltaY < 0 && !atTop)) { wheelTotal = 0; return; }
     const now = performance.now(); if (now < wheelUntil) return;
     if (now - wheelLast > 180 || Math.sign(e.deltaY) !== Math.sign(wheelTotal)) wheelTotal = 0;
-    wheelLast = now; wheelTotal += e.deltaY;
+    wheelLast = now; wheelTotal += delta;
     if (Math.abs(wheelTotal) >= 120) { e.preventDefault(); wheelTotal > 0 ? next() : previous(); wheelTotal = 0; wheelUntil = now + 750; }
   },{passive:false});
   window.addEventListener('touchstart',e => {

@@ -79,7 +79,7 @@
   }
   async function createBackup() {
     const data = await S.snapshot();
-    const payload = { exportedAt: new Date().toISOString(), appVersion: '0.10.0', records: await encode(data.records), drafts: await encode(data.drafts), preferences: capturePreferences() };
+    const payload = { exportedAt: new Date().toISOString(), appVersion: '0.10.1', records: await encode(data.records), drafts: await encode(data.drafts), preferences: capturePreferences() };
     return { format: 'sanqianji-backup', version: 1, sha256: await checksum(payload), payload };
   }
   async function parseBackup(text) {

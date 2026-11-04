@@ -36,7 +36,7 @@
     form.querySelectorAll('input[name="type"]').forEach(input => { input.disabled = !!editing && input.value !== editing.type; });
     $('composerTypeSwitch').classList.toggle('is-locked', !!editing);
     $('composerTitle').textContent = (editing ? '编辑' : '收录') + ({quote:'摘句',image:'图片',article:'长文'})[type()];
-    suggestions();
+    suggestions(); window.SANQIAN_SELECTS?.sync();
   }
   function meaningful(v) {
     return !!editing || !!imageFile || ['content','caption','articleTitle','articleSummary','articleBody'].some(key => v[key].trim());

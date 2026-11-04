@@ -1,9 +1,9 @@
 (() => {
   const C = window.SANQIAN_CORE, KEY = 'sanqian-settings-v1';
-  const defaults = { theme:'system', textSize:'standard', cardWeight:'normal', readingFont:'system', siteFont:'system', keywordLine:true, keywordThickness:'standard', cardSpeed:'100', motion:'standard', typewriter:true, typingSpeed:'standard', editMode:false, wheelNavigation:false };
+  const defaults = { theme:'system', textSize:'standard', cardWeight:'normal', cardTextSize:'standard', readingFont:'default', siteFont:'default', keywordLine:true, keywordThickness:'standard', cardSpeed:'100', motion:'standard', typewriter:true, typingSpeed:'standard', editMode:false };
   const enums = {
-    theme:['system','light','dark'], textSize:['compact','standard','large'], cardWeight:['normal','medium','bold'],
-    readingFont:['system','noto-sans','noto-serif','wenkai','xiaowei','brush'], siteFont:['system','noto-sans','noto-serif','wenkai','xiaowei','brush'],
+    theme:['system','light','dark'], textSize:['compact','standard','large'], cardWeight:['normal','medium','bold'], cardTextSize:['compact','standard','large'],
+    readingFont:['default','system','noto-sans','noto-serif','wenkai','xiaowei','brush'], siteFont:['default','system','noto-sans','noto-serif','wenkai','xiaowei','brush'],
     keywordThickness:['thin','standard','bold'], cardSpeed:['50','75','100','125','150'], motion:['standard','reduced'], typingSpeed:['slow','standard','fast']
   };
   const media = matchMedia('(prefers-color-scheme: dark)');
@@ -21,6 +21,7 @@
   function resolvedTheme() { return state.theme === 'system' ? (media.matches ? 'dark' : 'light') : state.theme; }
   function syncControls() {
     document.querySelectorAll('[data-setting]').forEach(el => { const value = state[el.dataset.setting]; if (el.type === 'checkbox') el.checked = value; else el.value = value; });
+    window.SANQIAN_SELECTS?.sync();
   }
   function loadFonts() {
     const families = { 'noto-sans':'Noto+Sans+SC:wght@400;500;600;700', 'noto-serif':'Noto+Serif+SC:wght@400;500;600;700', wenkai:'LXGW+WenKai', xiaowei:'ZCOOL+XiaoWei', brush:'Ma+Shan+Zheng' };
@@ -33,7 +34,7 @@
   }
   function apply() {
     const root = document.documentElement;
-    Object.assign(root.dataset, { theme:resolvedTheme(), textSize:state.textSize, cardWeight:state.cardWeight, readingFont:state.readingFont, siteFont:state.siteFont, keywordLine:state.keywordLine ? 'on' : 'off', keywordThickness:state.keywordThickness, motion:state.motion, editMode:state.editMode ? 'on' : 'off' });
+    Object.assign(root.dataset, { theme:resolvedTheme(), textSize:state.textSize, cardTextSize:state.cardTextSize, cardWeight:state.cardWeight, readingFont:state.readingFont, siteFont:state.siteFont, keywordLine:state.keywordLine ? 'on' : 'off', keywordThickness:state.keywordThickness, motion:state.motion, editMode:state.editMode ? 'on' : 'off' });
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = resolvedTheme() === 'dark' ? '#111210' : '#f4f2ed';
     const button = document.getElementById('themeToggle');
@@ -63,6 +64,9 @@
     document.querySelectorAll('[data-settings-tab]').forEach(button => { const active = button.dataset.settingsTab === tab; button.setAttribute('aria-selected', String(active)); button.tabIndex = active ? 0 : -1; });
     document.querySelectorAll('[role="tabpanel"]').forEach(panel => { panel.hidden = panel.id !== 'panel-' + tab; });
     document.getElementById('settingsPreview').hidden = tab === 'data';
+    document.getElementById('settingsPreview').dataset.preview = tab;
+    document.querySelector('#settingsPreview small').textContent = tab === 'appearance' ? '卡片预览' : '阅读预览';
+    window.SANQIAN_SELECTS?.close();
     document.querySelector('.settings-list').scrollTop = 0;
     if (tab === 'data') window.SANQIAN_BACKUP?.refresh();
   }
