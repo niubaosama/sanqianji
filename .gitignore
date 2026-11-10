@@ -1,0 +1,9 @@
+# Local legacy archives and runtime logs
+旧版本/
+scripts/.runtime/
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

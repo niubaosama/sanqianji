@@ -143,7 +143,7 @@
       return;
     }
     const card = e.target.closest('[data-reader-url]');
-    if (card && !e.target.closest('button,a,blockquote') && !getSelection()?.toString()) { persistHomeState(); location.href = card.dataset.readerUrl; return; }
+    if (card && !e.target.closest('button,a') && !getSelection()?.toString()) { persistHomeState(); location.href = card.dataset.readerUrl; return; }
     const like = e.target.closest('[data-like-id]');
     if (like) {
       try { const liked = C.toggleLike(like.dataset.likeId); $$('[data-like-id]').filter(button => button.dataset.likeId === like.dataset.likeId).forEach(button => { button.classList.toggle('liked',liked); button.setAttribute('aria-pressed',String(liked)); button.setAttribute('aria-label',liked ? '取消喜欢' : '喜欢'); button.querySelector('span').textContent = liked ? '1' : '0'; }); }
@@ -156,7 +156,8 @@
   });
   document.addEventListener('sanqian-settings-change',e => {
     if (e.detail.changed === 'motion' || e.detail.changed === 'reload') render();
-    else if (['textSize','cardTextSize','siteFont','readingFont','cardWeight','cardSpeed'].includes(e.detail.changed)) renderTraffic(); C.icons();
+    else if (e.detail.changed === 'cardSpeed') renderTraffic();
+    C.icons();
   });
   document.addEventListener('sanqian-data-change',e => {
     if (!e.detail.external || e.detail.kind === 'draft') return;
@@ -166,7 +167,18 @@
   document.addEventListener('sanqian-restored',() => { state.layout = C.readPref('sanqian-browse-layout-v1','flow'); reload().catch(err => C.toast(C.errorMessage(err),true)); });
   document.addEventListener('sanqian-gallery-close',() => { if (deferRefresh) { deferRefresh = false; reload().catch(err => C.toast(C.errorMessage(err),true)); } });
   window.addEventListener('storage',e => { if (e.key === 'sanqian-reader-likes-v2') { $$('[data-like-id]').forEach(button => { const liked = C.likes().has(button.dataset.likeId); button.setAttribute('aria-pressed',String(liked)); button.classList.toggle('liked',liked); button.querySelector('span').textContent = liked ? '1' : '0'; }); } if (e.key === 'sanqian-browse-layout-v1') { state.layout = e.newValue || 'flow'; render(); } });
-  window.addEventListener('resize',() => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (state.view === 'quote') renderTraffic(); else if (state.view === 'image') layoutImages(); C.icons(); },160); });
+  function resizeLayout() {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => {
+      if (loading) return;
+      if (state.view === 'quote') renderTraffic(); else if (state.view === 'image') layoutImages();
+      C.icons();
+    },160);
+  }
+  window.addEventListener('resize',resizeLayout);
+  // 字体只更新样式；仅在顶栏或页脚实际改高后，重新计算可用流动行数。
+  const boundsObserver = new ResizeObserver(resizeLayout);
+  boundsObserver.observe($('topbar')); boundsObserver.observe(document.querySelector('.site-footer'));
   document.addEventListener('selectionchange',() => { const selection = getSelection(); document.body.dataset.flowSelecting = String(!!selection?.toString() && !!selection.anchorNode?.parentElement?.closest('#trafficStage')); });
   document.addEventListener('visibilitychange',() => { document.body.dataset.pageHidden = String(document.hidden); });
   window.addEventListener('pagehide',() => { persistHomeState(); revokeImages(); });

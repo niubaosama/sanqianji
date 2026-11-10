@@ -3,7 +3,7 @@
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search), type = params.get('type') === 'article' ? 'article' : 'quote';
   let scope = Object.fromEntries(['tag','author','source','order','seed'].filter(key => params.has(key)).map(key => [key,params.get(key)]));
-  let records = [], items = [], index = 0, typingTimer, typingChars = [], transitioning = false, transitionTimer;
+  let records = [], items = [], index = 0, typingTimer, typingCursor = null, typingChars = [], transitioning = false, transitionTimer;
   let wheelTotal = 0, wheelLast = 0, wheelUntil = 0, touch = null, randomTrail = [], quickMatches = [], quickLimit = 60;
   let browseMode = C.readPref('sanqian-reader-browse-mode-v2','sequence') === 'random' ? 'random' : 'sequence';
   const fromHome = !!history.state?.sanqianReaderFromHome || (() => { try { const url = new URL(document.referrer); return url.origin === location.origin && /\/(?:index\.html)?$/.test(url.pathname); } catch { return false; } })();
@@ -32,7 +32,7 @@
     const liked = C.likes().has(String(items[index].id)); $('readerLike').classList.toggle('liked',liked); $('readerLike').setAttribute('aria-pressed',String(liked));
     $('readerLike').setAttribute('aria-label',liked ? '取消喜欢' : '喜欢'); $('readerLikes').textContent = liked ? '1' : '0';
   }
-  function stopTyping() { clearTimeout(typingTimer); typingTimer = null; }
+  function stopTyping() { clearTimeout(typingTimer); typingTimer = null; typingCursor?.classList.remove('is-current'); typingCursor = null; }
   function revealAll() {
     stopTyping(); typingChars.forEach(({span,mark}) => { span.classList.add('is-visible'); mark?.classList.add('is-ready'); });
     $('replayTyping').setAttribute('aria-label','重播打字'); $('replayTyping').title = '重播打字';
@@ -41,7 +41,7 @@
     stopTyping(); const target = $('readerTyping'); $('readerAccessibleQuote').textContent = text;
     const config = SETTINGS.get(); typingChars = []; target.replaceChildren();
     if (!config.typewriter || C.reducedMotion() || Array.from(text).length > 600) {
-      target.innerHTML = window.SANQIAN_KEYWORDS.toHTML(text,{limit:5}); return;
+      target.innerHTML = window.SANQIAN_KEYWORDS.toHTML(text,{limit:5}); revealAll(); return;
     }
     for (const part of window.SANQIAN_KEYWORDS.segments(text,{limit:5})) {
       const mark = part.keyword ? document.createElement('mark') : null;
@@ -50,15 +50,17 @@
       chars.forEach((ch,i) => { const span = document.createElement('span'); span.className = 'reader-char'; span.textContent = ch; (mark || target).appendChild(span); typingChars.push({span,ch,mark,last:i === chars.length - 1}); });
     }
     let at = 0;
-    const speed = {slow:1.55,standard:1,fast:.56}[config.typingSpeed];
+    const speed = {slow:1.65,standard:1,fast:.55}[config.typingSpeed];
     $('replayTyping').setAttribute('aria-label','立即显示全文'); $('replayTyping').title = '立即显示全文';
     const step = () => {
       if (at >= typingChars.length) { revealAll(); return; }
-      const current = typingChars[at++]; current.span.classList.add('is-visible'); if (current.last) current.mark?.classList.add('is-ready');
-      const delay = /[。！？!?]/.test(current.ch) ? 140 : /[，、；：,;:]/.test(current.ch) ? 65 : 23;
+      const current = typingChars[at++];
+      typingCursor?.classList.remove('is-current'); typingCursor = current.span;
+      current.span.classList.add('is-visible','is-current'); if (current.last) current.mark?.classList.add('is-ready');
+      const delay = /[。！？!?]/.test(current.ch) ? 360 : /[，、；：,;:]/.test(current.ch) ? 180 : 70;
       typingTimer = setTimeout(step,delay * speed);
     };
-    typingTimer = setTimeout(step,100);
+    typingTimer = setTimeout(step,220);
   }
   function closeQuick() {
     D.close($('readerQuickPanel')); document.querySelectorAll('[data-quick-type]').forEach(button => button.setAttribute('aria-expanded','false'));
@@ -188,7 +190,10 @@
     const dx = e.changedTouches[0].clientX-touch.x,dy=e.changedTouches[0].clientY-touch.y; touch = null;
     if (Math.abs(dx)>70 && Math.abs(dx)>Math.abs(dy)*1.3) dx<0 ? next() : previous();
   },{passive:true});
-  document.addEventListener('sanqian-settings-change',() => { position(); if (typingTimer && (!SETTINGS.get().typewriter || C.reducedMotion())) revealAll(); });
+  document.addEventListener('sanqian-settings-change',e => {
+    position();
+    if (type === 'quote' && items[index] && ['typewriter','typingSpeed','motion','reload'].includes(e.detail.changed)) typeQuote(items[index].content);
+  });
   document.addEventListener('sanqian-data-change',e => { if (e.detail.external && e.detail.kind !== 'draft') load(); });
   document.addEventListener('sanqian-restored',() => { browseMode = C.readPref('sanqian-reader-browse-mode-v2','sequence') === 'random' ? 'random' : 'sequence'; load(); });
   window.addEventListener('storage',e => { if (e.key === 'sanqian-reader-likes-v2') syncLike(); if (e.key === 'sanqian-reader-browse-mode-v2') { browseMode = e.newValue === 'random' ? 'random' : 'sequence'; randomTrail=[]; position(); } });

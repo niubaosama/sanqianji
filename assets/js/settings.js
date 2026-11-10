@@ -1,21 +1,26 @@
 (() => {
   const C = window.SANQIAN_CORE, KEY = 'sanqian-settings-v1';
-  const defaults = { theme:'system', textSize:'standard', cardWeight:'normal', cardTextSize:'standard', readingFont:'default', siteFont:'default', keywordLine:true, keywordThickness:'standard', cardSpeed:'100', motion:'standard', typewriter:true, typingSpeed:'standard', editMode:false };
+  const defaults = { theme:'system', textSize:'standard', textWeight:'normal', siteFont:'default', keywordLine:true, keywordThickness:'standard', cardSpeed:'100', motion:'standard', typewriter:true, typingSpeed:'standard', editMode:false };
   const enums = {
-    theme:['system','light','dark'], textSize:['compact','standard','large'], cardWeight:['normal','medium','bold'], cardTextSize:['compact','standard','large'],
-    readingFont:['default','system','noto-sans','noto-serif','wenkai','xiaowei','brush'], siteFont:['default','system','noto-sans','noto-serif','wenkai','xiaowei','brush'],
+    theme:['system','light','dark'], textSize:['compact','standard','large'], textWeight:['normal','medium','bold'],
+    siteFont:['default','system','noto-sans','noto-serif','wenkai','xiaowei','brush'],
     keywordThickness:['thin','standard','bold'], cardSpeed:['50','75','100','125','150'], motion:['standard','reduced'], typingSpeed:['slow','standard','fast']
   };
   const media = matchMedia('(prefers-color-scheme: dark)');
-  let state, tab = 'appearance';
+  let state, tab = 'display';
   function sanitize(value) {
     const result = { ...defaults };
     if (!value || typeof value !== 'object') return result;
+    // 旧备份仍可直接读取；从三套文字偏好归并到全站设置，不改个人收录。
+    value = {...value};
+    const legacyFont = value.readingFont === 'sans' ? 'noto-sans' : value.readingFont === 'serif' ? 'noto-serif' : value.readingFont;
+    if ((!enums.siteFont.includes(value.siteFont) || value.siteFont === 'default') && enums.siteFont.includes(legacyFont) && legacyFont !== 'default') value.siteFont = legacyFont;
+    if ((!enums.textSize.includes(value.textSize) || value.textSize === 'standard') && enums.textSize.includes(value.cardTextSize)) value.textSize = value.cardTextSize;
+    if (!enums.textWeight.includes(value.textWeight) && enums.textWeight.includes(value.cardWeight)) value.textWeight = value.cardWeight;
     for (const key of Object.keys(defaults)) {
       if (enums[key]?.includes(String(value[key]))) result[key] = String(value[key]);
       else if (typeof defaults[key] === 'boolean' && typeof value[key] === 'boolean') result[key] = value[key];
     }
-    if (value.readingFont === 'sans') result.readingFont = 'noto-sans';
     return result;
   }
   function resolvedTheme() { return state.theme === 'system' ? (media.matches ? 'dark' : 'light') : state.theme; }
@@ -25,16 +30,15 @@
   }
   function loadFonts() {
     const families = { 'noto-sans':'Noto+Sans+SC:wght@400;500;600;700', 'noto-serif':'Noto+Serif+SC:wght@400;500;600;700', wenkai:'LXGW+WenKai', xiaowei:'ZCOOL+XiaoWei', brush:'Ma+Shan+Zheng' };
-    for (const key of new Set([state.siteFont, state.readingFont])) {
-      if (!families[key] || document.getElementById('font-' + key)) continue;
-      const link = document.createElement('link'); link.id = 'font-' + key; link.rel = 'stylesheet';
-      link.href = 'https://fonts.googleapis.com/css2?family=' + families[key] + '&display=swap';
-      document.head.appendChild(link);
-    }
+    const key = state.siteFont;
+    if (!families[key] || document.getElementById('font-' + key)) return;
+    const link = document.createElement('link'); link.id = 'font-' + key; link.rel = 'stylesheet';
+    link.href = 'https://fonts.googleapis.com/css2?family=' + families[key] + '&display=swap';
+    document.head.appendChild(link);
   }
   function apply() {
     const root = document.documentElement;
-    Object.assign(root.dataset, { theme:resolvedTheme(), textSize:state.textSize, cardTextSize:state.cardTextSize, cardWeight:state.cardWeight, readingFont:state.readingFont, siteFont:state.siteFont, keywordLine:state.keywordLine ? 'on' : 'off', keywordThickness:state.keywordThickness, motion:state.motion, editMode:state.editMode ? 'on' : 'off' });
+    Object.assign(root.dataset, { theme:resolvedTheme(), textSize:state.textSize, textWeight:state.textWeight, siteFont:state.siteFont, keywordLine:state.keywordLine ? 'on' : 'off', keywordThickness:state.keywordThickness, motion:state.motion, editMode:state.editMode ? 'on' : 'off' });
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = resolvedTheme() === 'dark' ? '#111210' : '#f4f2ed';
     const button = document.getElementById('themeToggle');
@@ -52,13 +56,13 @@
   }
   function set(key, value) {
     if (!(key in defaults)) return false;
-    const next = sanitize({ ...state, [key]:value, ...(key === 'siteFont' ? { readingFont:value } : {}) });
+    const next = sanitize({ ...state, [key]:value });
     try { C.writePref(KEY, JSON.stringify(next)); }
     catch (error) { syncControls(); C.toast(C.errorMessage(error), true); return false; }
     state = next; apply(); emit(key); return true;
   }
   function showTab(name) {
-    tab = ['appearance','reading','data'].includes(name) ? name : 'appearance';
+    tab = ['display','data'].includes(name) ? name : 'display';
     document.querySelectorAll('[data-settings-tab]').forEach(button => { const active = button.dataset.settingsTab === tab; button.setAttribute('aria-selected', String(active)); button.tabIndex = active ? 0 : -1; });
     document.querySelectorAll('[role="tabpanel"]').forEach(panel => { panel.hidden = panel.id !== 'panel-' + tab; });
     window.SANQIAN_SELECTS?.close();
@@ -74,7 +78,7 @@
       const keys = ['ArrowLeft','ArrowRight','Home','End']; if (!keys.includes(e.key)) return;
       e.preventDefault();
       const buttons = [...dialog.querySelectorAll('[data-settings-tab]')], at = buttons.indexOf(button);
-      const index = e.key === 'Home' ? 0 : e.key === 'End' ? 2 : (at + (e.key === 'ArrowRight' ? 1 : 2)) % 3;
+      const index = e.key === 'Home' ? 0 : e.key === 'End' ? buttons.length - 1 : (at + (e.key === 'ArrowRight' ? 1 : buttons.length - 1)) % buttons.length;
       buttons[index].click(); buttons[index].focus();
     };
   });
