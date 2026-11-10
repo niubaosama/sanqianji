@@ -7,15 +7,14 @@
     return '<label class="setting-row setting-switch"><span><b>' + title + '</b><small>' + help + '</small></span><input type="checkbox" data-setting="' + key + '"><i aria-hidden="true"></i></label>';
   }
   document.getElementById('topbarMount').outerHTML =
-    '<header class="topbar" id="topbar"><a class="brand" href="./index.html#quote" aria-label="叁仟雧首页"><span class="brand-mark" aria-hidden="true">雧</span><span class="brand-name">叁仟雧</span></a>' +
+    '<header class="topbar" id="topbar"><a class="brand" href="./index.html#quote" aria-label="叁仟雧首页"><span class="brand-mark" aria-hidden="true">雧</span><span class="brand-name">叁仟雧</span><small class="brand-version">v0.10.2</small></a>' +
     '<nav class="view-switch" aria-label="内容类型">' + [['quote','摘句'],['image','图集'],['article','长文']].map(x => '<a class="view-btn" data-nav-view="' + x[0] + '" href="./index.html#' + x[0] + '"><span>' + x[1] + '</span><small class="view-count" id="' + x[0] + 'Stat">0</small></a>').join('') + '</nav>' +
-    '<div class="top-actions"><button class="icon-btn" id="searchToggle" type="button" aria-label="搜索" title="搜索" aria-expanded="false"><i data-lucide="search"></i></button>' +
+    '<div class="top-actions">' +
     '<button class="icon-btn" id="themeToggle" type="button" aria-label="切换明暗模式" title="切换明暗模式"><i data-lucide="moon"></i></button><button class="icon-btn" id="settingsToggle" type="button" aria-label="设置" title="设置"><i data-lucide="settings-2"></i></button>' +
     '<button class="add-btn" id="openComposer" type="button" aria-label="收录内容"><i data-lucide="plus"></i><span>收录</span></button></div><div class="browse-tools" id="browseTools"></div></header>';
   document.getElementById('settingsMount').outerHTML =
     '<dialog class="settings-dialog" id="settingsDialog" aria-labelledby="settingsTitle"><section class="settings-card"><header class="settings-head"><div><span class="dialog-kicker">让阅读更合心意</span><h2 id="settingsTitle">设置</h2></div><button class="close-btn" type="button" data-settings-close aria-label="关闭设置"><i data-lucide="x"></i></button></header>' +
     '<nav class="settings-tabs" role="tablist" aria-label="设置分类">' + [['appearance','外观'],['reading','阅读'],['data','内容与备份']].map((x,i) => '<button type="button" role="tab" id="tab-' + x[0] + '" data-settings-tab="' + x[0] + '" aria-controls="panel-' + x[0] + '" aria-selected="' + (i === 0) + '" tabindex="' + (i === 0 ? 0 : -1) + '">' + x[1] + '</button>').join('') + '</nav>' +
-    '<div class="settings-preview" id="settingsPreview"><small>阅读预览</small><p id="previewQuote">愿你始终保有向前走的勇气，也有慢下来的从容。</p><span>调整即时生效，自动保存到当前浏览器</span></div>' +
     '<div class="settings-list"><section id="panel-appearance" role="tabpanel" aria-labelledby="tab-appearance">' +
     select('theme','外观','跟随系统或固定主题',[['system','跟随系统'],['light','浅色'],['dark','深色']]) +
     select('siteFont','网站字体','网站默认字体适用于全站，可另设阅读字体',fontOptions) +

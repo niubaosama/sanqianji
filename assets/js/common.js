@@ -29,10 +29,6 @@
       } : {})
     }));
   }
-  function haystack(type, item) {
-    const fields = type === 'quote' ? [item.content, item.author, item.source] : type === 'image' ? [item.caption, item.source] : [item.title, item.summary, item.body, item.author, item.source];
-    return [...fields, ...(item.tags || [])].join(' ').toLocaleLowerCase();
-  }
   function shuffle(items, seed) {
     let n = Math.abs(Number(seed) || 1) % 2147483647 || 1;
     const result = [...items];
@@ -44,9 +40,7 @@
     return result;
   }
   function select(type, records, scope = {}) {
-    const term = String(scope.q || '').trim().toLocaleLowerCase();
-    let items = merged(type, records).filter(item => (!term || haystack(type, item).includes(term)) &&
-      (!scope.tag || scope.tag === 'all' || item.tags.includes(scope.tag)) &&
+    let items = merged(type, records).filter(item => (!scope.tag || scope.tag === 'all' || item.tags.includes(scope.tag)) &&
       (!scope.author || (item.author || '来自网络') === scope.author) && (!scope.source || item.source === scope.source));
     items.sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));
     if (type === 'quote' && scope.order === 'shuffle') items = shuffle(items, scope.seed);
@@ -54,7 +48,7 @@
   }
   function readerUrl(type, id, scope = {}) {
     const query = new URLSearchParams({ type, id: String(id) });
-    for (const key of ['q', 'tag', 'author', 'source', 'order', 'seed']) if (scope[key] && scope[key] !== 'all') query.set(key, scope[key]);
+    for (const key of ['tag', 'author', 'source', 'order', 'seed']) if (scope[key] && scope[key] !== 'all') query.set(key, scope[key]);
     return './reader.html?' + query;
   }
   function date(value) {
@@ -71,5 +65,5 @@
     return set.has(id);
   }
   function reducedMotion() { return window.SANQIAN_SETTINGS?.get().motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches; }
-  window.SANQIAN_CORE = { plural, esc, toast, errorMessage, readPref, writePref, icons, merged, haystack, shuffle, select, readerUrl, date, likes, toggleLike, reducedMotion };
+  window.SANQIAN_CORE = { plural, esc, toast, errorMessage, readPref, writePref, icons, merged, shuffle, select, readerUrl, date, likes, toggleLike, reducedMotion };
 })();

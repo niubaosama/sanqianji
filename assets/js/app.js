@@ -2,15 +2,15 @@
   const C = window.SANQIAN_CORE, S = window.SANQIAN_STORE, SETTINGS = window.SANQIAN_SETTINGS;
   const $ = id => document.getElementById(id), $$ = selector => [...document.querySelectorAll(selector)];
   const HOME_KEY = 'sanqian-home-state-v2';
-  const state = {view:'quote',tag:'all',imageTag:'all',articleTag:'all',search:'',records:[],seed:Date.now(),quoteLimit:48,imageLimit:36,articleLimit:24,paused:false,randomized:false,layout:C.readPref('sanqian-browse-layout-v1','flow')};
+  const state = {view:'quote',tag:'all',imageTag:'all',articleTag:'all',records:[],seed:Date.now(),quoteLimit:48,imageLimit:36,articleLimit:24,paused:false,randomized:false,layout:C.readPref('sanqian-browse-layout-v1','flow')};
   const toolbars = {};
   for (const [type,id] of [['quote','quoteView'],['image','imageSection'],['article','articleSection']]) {
     const toolbar = $(id).querySelector('.toolbar'); toolbars[type] = toolbar; $('browseTools').appendChild(toolbar);
   }
-  const urls = new Map(); let masonry, resizeTimer, searchTimer, loading = true, deferRefresh = false, homeState;
+  const urls = new Map(); let masonry, resizeTimer, loading = true, deferRefresh = false, homeState;
   try { homeState = history.state?.sanqianHome || JSON.parse(sessionStorage.getItem(HOME_KEY) || 'null'); } catch (err) { console.warn('浏览状态未恢复',err); }
   if (homeState) {
-    for (const key of ['view','tag','imageTag','articleTag','search','imageLimit','articleLimit','quoteLimit','paused','randomized']) if (homeState[key] != null) state[key] = homeState[key];
+    for (const key of ['view','tag','imageTag','articleTag','imageLimit','articleLimit','quoteLimit','paused','randomized']) if (homeState[key] != null) state[key] = homeState[key];
     if (performance.getEntriesByType('navigation')[0]?.type === 'back_forward') state.seed = homeState.seed || state.seed;
   }
   function persistHomeState() {
@@ -19,8 +19,8 @@
     catch (err) { C.toast('浏览位置未保存：' + C.errorMessage(err),true); }
   }
   const tagKey = type => type === 'quote' ? 'tag' : type + 'Tag';
-  const scope = type => ({q:state.search,tag:state[tagKey(type)]});
-  function pool(type, includeTag = true) { return C.select(type,state.records,{q:state.search,tag:includeTag ? state[tagKey(type)] : 'all'}); }
+  const scope = type => ({tag:state[tagKey(type)]});
+  function pool(type, includeTag = true) { return C.select(type,state.records,{tag:includeTag ? state[tagKey(type)] : 'all'}); }
   function isStatic() { return state.layout === 'grid' || C.reducedMotion(); }
   function readingScope(type) { return type === 'quote' && (!isStatic() || state.randomized) ? {...scope(type),order:'shuffle',seed:String(state.seed)} : scope(type); }
   function isSeed(type,id) { return (window.SANQIAN_DATA[C.plural(type)] || []).some(item => String(item.id) === String(id)); }
@@ -28,61 +28,21 @@
   function itemActions(type,id) {
     return '<div class="item-actions"><button type="button" data-action="edit" data-type="' + type + '" data-id="' + C.esc(id) + '" aria-label="编辑"><i data-lucide="pencil"></i></button><button class="danger" type="button" data-action="delete" data-type="' + type + '" data-id="' + C.esc(id) + '" aria-label="删除"><i data-lucide="trash-2"></i></button></div>';
   }
-  function quoteCard(item,index) {
-    const liked = C.likes().has(String(item.id)), color = item.kind === 'network' ? '#c97867' : '#6788d6';
-    const width = innerWidth < 640 ? 304 : String(item.content).length > 75 ? 468 : 378 + index % 3 * 18;
-    const source = /^(网络|来源网络|网络观点)$/.test(item.source || '') ? '' : item.source || '';
-    const href = C.esc(C.readerUrl('quote',item.id,readingScope('quote')));
-    return '<article class="flow-card" data-reader-url="' + href + '" style="--card-width:' + width + 'px;--kind:' + color + '"><div class="flow-card-link">' +
-      '<div class="flow-card-top"><div class="flow-tags">' + item.tags.slice(0,2).map(tag => '<span data-tag-name="' + C.esc(tag) + '">' + C.esc(tag) + '</span>').join('') + '</div><span class="flow-source" title="' + C.esc(source) + '">' + C.esc(source) + '</span></div>' +
-      '<blockquote>' + window.SANQIAN_KEYWORDS.toHTML(item.content,{limit:3}) + '</blockquote></div><div class="flow-card-bottom"><div class="card-utilities"><button class="flow-likes' + (liked ? ' liked' : '') + '" type="button" data-like-id="' + C.esc(item.id) + '" aria-pressed="' + liked + '" aria-label="' + (liked ? '取消喜欢' : '喜欢') + '"><i data-lucide="heart"></i><span>' + (liked ? '1' : '0') + '</span></button><button class="card-copy" type="button" data-copy-id="' + C.esc(item.id) + '" aria-label="复制摘句" title="复制完整摘句"><i data-lucide="copy"></i></button></div><a class="card-read" href="' + href + '" aria-label="阅读全文：' + C.esc(item.content) + '"><strong>' + C.esc(item.author || '来自网络') + '</strong><i data-lucide="arrow-up-right"></i></a></div>' + itemActions('quote',item.id) + '</article>';
-  }
-
   function empty(type) {
-    const active = !!state.search.trim() || state[tagKey(type)] !== 'all';
-    const noun = {quote:'摘句',image:'图片',article:'长文'}[type];
-    return '<div class="empty-content"><i data-lucide="' + (active ? 'search-x' : type === 'image' ? 'images' : 'notebook-pen') + '"></i><h2>' + (active ? '没有找到匹配内容' : '收录你的第一' + (type === 'image' ? '张图片' : type === 'article' ? '篇长文' : '条摘句')) + '</h2><p>' + (active ? '换个关键词，或清除筛选重新看看。' : '把值得留下的片刻，慢慢收集在这里。') + '</p><button class="quiet-btn" type="button" ' + (active ? 'data-clear-filters' : 'data-open-composer="' + type + '"') + '>' + (active ? '清除筛选' : '开始收录') + '</button></div>';
-  }
-  function setupMotion() {
-    if (isStatic() || state.view !== 'quote') return;
-    $$('.traffic-lane').forEach((lane,laneIndex) => {
-      const track = lane.querySelector('.lane-track'), set = track.querySelector('.lane-set');
-      const progress = track.getAnimations()[0]?.effect.getComputedTiming().progress || 0;
-      track.querySelectorAll('[aria-hidden="true"]').forEach(el => { if (el.classList.contains('lane-set')) el.remove(); });
-      set.querySelectorAll('[data-flow-repeat]').forEach(el => el.remove());
-      const initialWidth = set.getBoundingClientRect().width;
-      if (!initialWidth) return;
-      const originals = [...set.children], repeats = Math.max(1,Math.ceil((innerWidth + 480) / initialWidth));
-      for (let round = 1; round < repeats; round++) for (const card of originals) {
-        const repeat = card.cloneNode(true); repeat.dataset.flowRepeat = 'true'; repeat.setAttribute('aria-hidden','true');
-        repeat.querySelectorAll('a,button').forEach(el => el.tabIndex = -1); set.appendChild(repeat);
-      }
-      const width = set.getBoundingClientRect().width;
-      const clone = set.cloneNode(true); clone.setAttribute('aria-hidden','true');
-      clone.querySelectorAll('a,button').forEach(el => el.tabIndex = -1); track.appendChild(clone);
-      const speed = (innerWidth < 700 ? 22 : 28) * Number(SETTINGS.get().cardSpeed) / 100;
-      const duration = Math.max(28,width / speed) + laneIndex * 3;
-      track.style.setProperty('--distance',width + 'px'); track.style.setProperty('--duration',duration + 's'); track.style.setProperty('--delay',(-progress * duration) + 's');
-    });
+    const active = state[tagKey(type)] !== 'all';
+    return '<div class="empty-content"><i data-lucide="' + (active ? 'tags' : type === 'image' ? 'images' : 'notebook-pen') + '"></i><h2>' + (active ? '没有找到匹配内容' : '收录你的第一' + (type === 'image' ? '张图片' : type === 'article' ? '篇长文' : '条摘句')) + '</h2><p>' + (active ? '换个标签，或清除筛选重新看看。' : '把值得留下的片刻，慢慢收集在这里。') + '</p><button class="quiet-btn" type="button" ' + (active ? 'data-clear-filters' : 'data-open-composer="' + type + '"') + '>' + (active ? '清除筛选' : '开始收录') + '</button></div>';
   }
   function renderTraffic() {
     const all = C.select('quote',state.records,readingScope('quote')), staticView = isStatic();
-    const limit = staticView ? state.quoteLimit : innerWidth < 640 ? 22 : innerWidth < 1000 ? 34 : 48;
-    const shown = all.slice(0,limit), root = $('trafficStage');
-    $('pauseFlow').hidden = staticView || !all.length; $('shuffleButton').hidden = all.length < 2;
+    const result = window.SANQIAN_TRAFFIC.render(all,{scope:readingScope('quote'),speed:SETTINGS.get().cardSpeed,limit:staticView ? state.quoteLimit : null});
+    $('quoteEmpty').hidden = !!all.length; if (!all.length) $('quoteEmpty').innerHTML = empty('quote');
+    $('pauseFlow').hidden = result.fixed || !all.length; $('shuffleButton').hidden = all.length < 2;
     $('toggleLayout').disabled = C.reducedMotion();
-    $('toggleLayout').setAttribute('aria-label',staticView ? '切换到流动浏览' : '切换到静态浏览');
-    $('toggleLayout').innerHTML = '<i data-lucide="' + (staticView ? 'waves' : 'layout-grid') + '"></i><span>' + ($('toggleLayout').disabled ? '静态浏览' : staticView ? '流动浏览' : '静态浏览') + '</span>';
-    $('toggleLayout').title = $('toggleLayout').disabled ? '减少动画时使用静态浏览' : '';
-    $('quoteMoreWrap').hidden = !staticView || shown.length >= all.length;
-    root.className = 'traffic-stage' + (staticView ? ' quote-grid' : '') + (!all.length ? ' empty' : '');
-    if (!all.length) { root.innerHTML = empty('quote'); return; }
-    if (staticView) { root.classList.add('quote-grid'); root.innerHTML = shown.map(quoteCard).join(''); return; }
-    const count = innerWidth < 640 ? Math.min(2,Math.ceil(shown.length / 4)) : Math.min(3,Math.ceil(shown.length / 4));
-    const lanes = Array.from({length:Math.max(1,count)},() => []);
-    shown.forEach((item,index) => lanes[index % lanes.length].push(item));
-    root.innerHTML = lanes.map((items,index) => '<div class="traffic-lane" data-direction="' + (index % 2 ? 'right' : 'left') + '"><div class="lane-track"><div class="lane-set">' + items.map(quoteCard).join('') + '</div></div></div>').join('');
-    requestAnimationFrame(setupMotion);
+    const label = staticView ? '切换到流动浏览' : '切换到静态浏览';
+    $('toggleLayout').setAttribute('aria-label',label); $('toggleLayout').title = C.reducedMotion() ? '减少动画时使用静态浏览' : label;
+    const glyph = staticView ? 'waves' : 'layout-grid';
+    if ($('toggleLayout').dataset.icon !== glyph) { $('toggleLayout').innerHTML = '<i data-lucide="' + glyph + '"></i>'; $('toggleLayout').dataset.icon = glyph; }
+    $('quoteMoreWrap').hidden = !staticView || result.shown >= all.length;
   }
   function revokeImages() { urls.forEach(url => URL.revokeObjectURL(url)); urls.clear(); }
   function imageSrc(item) {
@@ -132,7 +92,8 @@
     if (state.view === 'quote') renderTraffic(); else if (state.view === 'image') renderImages(); else renderArticles();
     document.body.dataset.flowPaused = String(state.paused);
     $('pauseFlow').setAttribute('aria-pressed',String(state.paused));
-    $('pauseFlow').innerHTML = '<i data-lucide="' + (state.paused ? 'play' : 'pause') + '"></i><span>' + (state.paused ? '继续' : '暂停') + '</span>';
+    $('pauseFlow').innerHTML = '<i data-lucide="' + (state.paused ? 'play' : 'pause') + '"></i>';
+    $('pauseFlow').title = state.paused ? '继续流动' : '暂停流动';
     $('pauseFlow').setAttribute('aria-label',state.paused ? '继续流动' : '暂停流动'); C.icons();
   }
   function setView(type,pushHash = true) {
@@ -151,28 +112,22 @@
       throw err;
     }
   }
-  function clearFilters() { state.search = ''; state[tagKey(state.view)] = 'all'; $('searchInput').value = ''; state.quoteLimit = 48; render(); }
-  function showSearch(open) { $('searchPanel').hidden = !open; $('searchToggle').setAttribute('aria-expanded',String(open)); if (open) $('searchInput').focus(); }
+  function clearFilters() { state[tagKey(state.view)] = 'all'; state.quoteLimit = 48; render(); }
   async function deleteItem(type,id) {
     if (!SETTINGS.get().editMode) return;
     const item = find(type,id); if (!item || !confirm('删除这' + ({quote:'条摘句',image:'张图片',article:'篇长文'})[type] + '？可以在设置的“最近删除”中恢复。')) return;
     try { await S.put({...item,type,__deleted:true,...(isSeed(type,id) ? {__override:true} : {}),deletedAt:new Date().toISOString()}); await reload(); C.toast('已移入最近删除'); }
     catch (err) { C.toast(C.errorMessage(err),true); }
   }
-  window.SANQIAN_COMPOSER.bind({records:() => state.records,find,isSeed,refresh:async item => { state.view = item.type; state.search = ''; state[tagKey(item.type)] = 'all'; $('searchInput').value = ''; await reload(); history.replaceState(history.state,'','#' + state.view); }});
+  window.SANQIAN_COMPOSER.bind({records:() => state.records,find,isSeed,refresh:async item => { state.view = item.type; state[tagKey(item.type)] = 'all'; await reload(); history.replaceState(history.state,'','#' + state.view); }});
   $$('[data-nav-view]').forEach(link => link.onclick = e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); setView(link.dataset.navView); });
-  $('searchToggle').onclick = () => showSearch($('searchPanel').hidden);
-  $('clearSearch').onclick = clearFilters;
-  $('searchInput').oninput = e => { state.search = e.target.value; clearTimeout(searchTimer); state.quoteLimit = 48; searchTimer = setTimeout(render,80); };
-  $('searchInput').onkeydown = e => { if (e.key === 'Escape') { showSearch(false); $('searchToggle').focus(); } };
-  document.addEventListener('pointerdown',e => { if (!$('searchPanel').hidden && !e.target.closest('#searchPanel,#searchToggle')) showSearch(false); });
   $('themeToggle').onclick = SETTINGS.toggleTheme; $('settingsToggle').onclick = SETTINGS.openDialog;
   $('openComposer').onclick = () => { if (!loading) window.SANQIAN_COMPOSER.open(state.view); else C.toast('请先成功读取本地内容。',true); };
   ['quote','image','article'].forEach(type => {
-    $(type === 'quote' ? 'quoteTags' : type + 'Tags').onclick = e => { const button = e.target.closest('[data-tag]'); if (button) { state[tagKey(type)] = button.dataset.tag; state.quoteLimit = 48; state.imageLimit = 36; state.articleLimit = 24; render(); } };
+    $(type === 'quote' ? 'quoteTags' : type + 'Tags').onclick = e => { const button = e.target.closest('[data-tag]'); if (button) { getSelection()?.removeAllRanges(); state[tagKey(type)] = button.dataset.tag; state.seed = Date.now(); state.randomized = true; state.quoteLimit = 48; state.imageLimit = 36; state.articleLimit = 24; render(); } };
   });
-  $('shuffleButton').onclick = () => { state.seed = Date.now(); state.randomized = true; state.quoteLimit = 48; renderTraffic(); C.icons(); };
-  $('pauseFlow').onclick = () => { state.paused = !state.paused; document.body.dataset.flowPaused = String(state.paused); $('pauseFlow').setAttribute('aria-pressed',String(state.paused)); $('pauseFlow').setAttribute('aria-label',state.paused ? '继续流动' : '暂停流动'); $('pauseFlow').innerHTML = '<i data-lucide="' + (state.paused ? 'play' : 'pause') + '"></i><span>' + (state.paused ? '继续' : '暂停') + '</span>'; C.icons(); };
+  $('shuffleButton').onclick = () => { getSelection()?.removeAllRanges(); state.seed = Date.now(); state.randomized = true; state.quoteLimit = 48; renderTraffic(); C.icons(); };
+  $('pauseFlow').onclick = () => { state.paused = !state.paused; document.body.dataset.flowPaused = String(state.paused); $('pauseFlow').setAttribute('aria-pressed',String(state.paused)); $('pauseFlow').setAttribute('aria-label',state.paused ? '继续流动' : '暂停流动'); $('pauseFlow').innerHTML = '<i data-lucide="' + (state.paused ? 'play' : 'pause') + '"></i>'; $('pauseFlow').title = state.paused ? '继续流动' : '暂停流动'; C.icons(); };
   $('toggleLayout').onclick = () => { try { const value = state.layout === 'grid' ? 'flow' : 'grid'; C.writePref('sanqian-browse-layout-v1',value); state.layout = value; render(); } catch (err) { C.toast(C.errorMessage(err),true); } };
   $('quoteMore').onclick = () => { state.quoteLimit += 48; renderTraffic(); C.icons(); };
   $('imageMore').onclick = () => { state.imageLimit += 36; renderImages(); C.icons(); };
@@ -201,7 +156,7 @@
   });
   document.addEventListener('sanqian-settings-change',e => {
     if (e.detail.changed === 'motion' || e.detail.changed === 'reload') render();
-    else if (['textSize','cardTextSize','siteFont','readingFont','cardWeight','cardSpeed'].includes(e.detail.changed)) requestAnimationFrame(setupMotion);
+    else if (['textSize','cardTextSize','siteFont','readingFont','cardWeight','cardSpeed'].includes(e.detail.changed)) renderTraffic(); C.icons();
   });
   document.addEventListener('sanqian-data-change',e => {
     if (!e.detail.external || e.detail.kind === 'draft') return;
@@ -217,14 +172,12 @@
   window.addEventListener('pagehide',() => { persistHomeState(); revokeImages(); });
   window.addEventListener('pageshow',e => { if (e.persisted) reload().catch(err => C.toast(C.errorMessage(err),true)); });
   (async () => {
-    $('trafficStage').innerHTML = '<p class="subtle">正在读取你的收录…</p>';
+    $('trafficStage').hidden = true;
     try {
       const records = await S.getAll(); state.records = records; loading = false;
-      const params = new URLSearchParams(location.search); if (params.has('q')) state.search = params.get('q');
+      const params = new URLSearchParams(location.search);
       if (params.has('tag')) state[tagKey(location.hash.slice(1) || state.view)] = params.get('tag');
-      $('searchInput').value = state.search;
       setView(location.hash.slice(1) || state.view,false);
-      if (params.get('search') === '1') showSearch(true);
       if (params.get('compose') === '1') await window.SANQIAN_COMPOSER.open(params.get('type') || state.view);
       if (params.has('draft')) await window.SANQIAN_COMPOSER.open(state.view,null,params.get('draft'));
       const edit = params.get('edit');
@@ -232,6 +185,6 @@
       if (homeState?.scrollY) requestAnimationFrame(() => scrollTo(0,homeState.scrollY));
       // 消费一次性的收录/编辑入口，刷新时继续通过草稿恢复，避免反复弹窗。
       if (params.has('compose') || params.has('edit') || params.has('draft')) history.replaceState(history.state,'','./index.html#' + state.view);
-    } catch (err) { $('storageError').hidden = false; $('storageErrorText').textContent = '无法读取个人收录，原数据没有删除。' + C.errorMessage(err); $('trafficStage').textContent = ''; loading = true; }
+    } catch (err) { $('storageError').hidden = false; $('storageErrorText').textContent = '无法读取个人收录，原数据没有删除。' + C.errorMessage(err); $('trafficStage').hidden = true; loading = true; }
   })();
 })();

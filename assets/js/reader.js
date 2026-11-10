@@ -2,20 +2,20 @@
   const C = window.SANQIAN_CORE, S = window.SANQIAN_STORE, SETTINGS = window.SANQIAN_SETTINGS, D = window.SANQIAN_DIALOGS;
   const $ = id => document.getElementById(id);
   const params = new URLSearchParams(location.search), type = params.get('type') === 'article' ? 'article' : 'quote';
-  let scope = Object.fromEntries(['q','tag','author','source','order','seed'].filter(key => params.has(key)).map(key => [key,params.get(key)]));
+  let scope = Object.fromEntries(['tag','author','source','order','seed'].filter(key => params.has(key)).map(key => [key,params.get(key)]));
   let records = [], items = [], index = 0, typingTimer, typingChars = [], transitioning = false, transitionTimer;
   let wheelTotal = 0, wheelLast = 0, wheelUntil = 0, touch = null, randomTrail = [], quickMatches = [], quickLimit = 60;
   let browseMode = C.readPref('sanqian-reader-browse-mode-v2','sequence') === 'random' ? 'random' : 'sequence';
   const fromHome = !!history.state?.sanqianReaderFromHome || (() => { try { const url = new URL(document.referrer); return url.origin === location.origin && /\/(?:index\.html)?$/.test(url.pathname); } catch { return false; } })();
   const modalOpen = () => !!document.querySelector('dialog[open]');
   function scopeLabel() {
-    const labels = []; if (scope.q) labels.push('搜索“' + scope.q + '”'); if (scope.tag && scope.tag !== 'all') labels.push('标签：' + scope.tag);
+    const labels = []; if (scope.tag && scope.tag !== 'all') labels.push('标签：' + scope.tag);
     if (scope.author) labels.push('作者：' + scope.author); if (scope.source) labels.push('出处：' + scope.source);
     return labels.join(' · ') || (type === 'article' ? '全部长文' : '全部摘句');
   }
   function returnHome() {
     if (fromHome && history.length > 1) { history.back(); return; }
-    location.href = './index.html' + (scope.q || scope.tag ? '?' + new URLSearchParams({q:scope.q || '',tag:scope.tag || 'all'}) : '') + '#' + type;
+    location.href = './index.html' + (scope.tag ? '?' + new URLSearchParams({tag:scope.tag}) : '') + '#' + type;
   }
   function position() {
     $('readerPosition').textContent = scopeLabel() + ' · ' + (items.length ? index + 1 : 0) + ' / ' + items.length;
@@ -147,7 +147,6 @@
     if (link.dataset.navView === type) { link.setAttribute('aria-current','page'); link.onclick = $('readerHome').onclick; }
   });
   $('themeToggle').onclick = SETTINGS.toggleTheme; $('settingsToggle').onclick = SETTINGS.openDialog;
-  $('searchToggle').onclick = () => location.href = './index.html?search=1#' + type;
   $('openComposer').onclick = () => location.href = './index.html?compose=1&type=' + type + '#' + type;
   $('nextItem').onclick = next; $('prevItem').onclick = previous;
   $('browseMode').onclick = () => { try { const nextMode = browseMode === 'random' ? 'sequence' : 'random'; C.writePref('sanqian-reader-browse-mode-v2',nextMode); browseMode = nextMode; randomTrail = []; position(); } catch (err) { C.toast(C.errorMessage(err),true); } };

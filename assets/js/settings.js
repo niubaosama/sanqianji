@@ -39,8 +39,6 @@
     if (meta) meta.content = resolvedTheme() === 'dark' ? '#111210' : '#f4f2ed';
     const button = document.getElementById('themeToggle');
     button.innerHTML = '<i data-lucide="' + (resolvedTheme() === 'dark' ? 'sun' : 'moon') + '"></i>';
-    const preview = document.getElementById('previewQuote');
-    preview.textContent = document.getElementById('readerTyping')?.textContent || window.SANQIAN_DATA?.quotes?.[0]?.content || '愿你始终保有向前走的勇气，也有慢下来的从容。';
     syncControls(); loadFonts(); C.icons();
   }
   function get() { return { ...state, resolvedTheme:resolvedTheme() }; }
@@ -63,9 +61,6 @@
     tab = ['appearance','reading','data'].includes(name) ? name : 'appearance';
     document.querySelectorAll('[data-settings-tab]').forEach(button => { const active = button.dataset.settingsTab === tab; button.setAttribute('aria-selected', String(active)); button.tabIndex = active ? 0 : -1; });
     document.querySelectorAll('[role="tabpanel"]').forEach(panel => { panel.hidden = panel.id !== 'panel-' + tab; });
-    document.getElementById('settingsPreview').hidden = tab === 'data';
-    document.getElementById('settingsPreview').dataset.preview = tab;
-    document.querySelector('#settingsPreview small').textContent = tab === 'appearance' ? '卡片预览' : '阅读预览';
     window.SANQIAN_SELECTS?.close();
     document.querySelector('.settings-list').scrollTop = 0;
     if (tab === 'data') window.SANQIAN_BACKUP?.refresh();
