@@ -23,6 +23,11 @@
 
 启动后访问：`http://localhost:43187/`
 
+## 内容更新（Git 驱动）
+
+- 内置摘句、图片与长文数据维护在 `assets/data/content.json`（页面加载时自动按 `no-cache` 拉取最新内容，配合 `_headers` 避免浏览器缓存旧数据）。
+- 仓库内托管的图片建议压缩为 WebP 放入 `assets/media/`，在 `content.json` 的 `images` 中填写 `./assets/media/文件名.webp` 即可（同样支持 `https://` 外链图床）。
+
 ## 文档
 
 - 详细使用说明与技术架构：[docs/项目说明.md](docs/项目说明.md)

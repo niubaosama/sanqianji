@@ -47,7 +47,8 @@
   function revokeImages() { urls.forEach(url => URL.revokeObjectURL(url)); urls.clear(); }
   function imageSrc(item) {
     if (item.imageBlob instanceof Blob) { if (!urls.has(item.id)) urls.set(item.id,URL.createObjectURL(item.imageBlob)); return urls.get(item.id); }
-    return /^https?:\/\/|^data:image\//i.test(item.imageUrl || '') ? item.imageUrl : '';
+    // 支持外链、data URL 以及仓库内 assets/media/ 相对路径图片
+    return /^(?:https?:\/\/|data:image\/|\.?\/assets\/media\/)/i.test(item.imageUrl || '') ? item.imageUrl : '';
   }
   function layoutImages() {
     masonry?.destroy(); masonry = null;
@@ -105,6 +106,7 @@
   }
   async function reload() {
     try {
+      await C.loadSeedData();
       const records = await S.getAll();
       state.records = records; $('storageError').hidden = true; revokeImages(); setView(state.view,false); loading = false;
     } catch (err) {

@@ -64,6 +64,26 @@
     writePref('sanqian-reader-likes-v2', JSON.stringify([...set]));
     return set.has(id);
   }
+  let seedPromise;
+  // 动态拉取最新 content.json（不走强缓存），失败时回退到内置 content.js 数据
+  function loadSeedData() {
+    if (!seedPromise) {
+      seedPromise = fetch('./assets/data/content.json', { cache: 'no-cache' })
+        .then(res => (res.ok ? res.json() : null))
+        .then(data => {
+          if (data && typeof data === 'object') {
+            window.SANQIAN_DATA = {
+              quotes: Array.isArray(data.quotes) ? data.quotes : [],
+              images: Array.isArray(data.images) ? data.images : [],
+              articles: Array.isArray(data.articles) ? data.articles : []
+            };
+          }
+          return window.SANQIAN_DATA;
+        })
+        .catch(() => window.SANQIAN_DATA);
+    }
+    return seedPromise;
+  }
   function reducedMotion() { return window.SANQIAN_SETTINGS?.get().motion === 'reduced' || matchMedia('(prefers-reduced-motion: reduce)').matches; }
-  window.SANQIAN_CORE = { plural, esc, toast, errorMessage, readPref, writePref, icons, merged, shuffle, select, readerUrl, date, likes, toggleLike, reducedMotion };
+  window.SANQIAN_CORE = { plural, esc, toast, errorMessage, readPref, writePref, icons, merged, shuffle, select, readerUrl, date, likes, toggleLike, reducedMotion, loadSeedData };
 })();

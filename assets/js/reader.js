@@ -124,6 +124,7 @@
     clearTimeout(transitionTimer); transitioning = false;
     document.querySelectorAll('.is-leaving').forEach(el => el.classList.remove('is-leaving'));
     try {
+      await C.loadSeedData();
       records = await S.getAll(); items = C.select(type,records,scope); randomTrail = [];
       ['quote','image','article'].forEach(t => $(t + 'Stat').textContent = C.merged(t,records).length);
       const desired = new URLSearchParams(location.search).get('id'), found = items.findIndex(item => String(item.id) === desired);
