@@ -188,6 +188,7 @@
   (async () => {
     $('trafficStage').hidden = true;
     try {
+      await C.loadSeedData();
       const records = await S.getAll(); state.records = records; loading = false;
       const params = new URLSearchParams(location.search);
       if (params.has('tag')) state[tagKey(location.hash.slice(1) || state.view)] = params.get('tag');
