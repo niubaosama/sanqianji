@@ -1,0 +1,185 @@
+/* ==========================================================================
+   基础层（Base）：全局重置、纸墨/现代光晕肌理、通用按钮、空状态与 Toast
+   ========================================================================== */
+
+* {
+  box-sizing: border-box;
+  scrollbar-width: thin;
+  scrollbar-color: var(--scroll-thumb) transparent;
+}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: var(--scroll-thumb);
+  border: 1px solid transparent;
+  background-clip: padding-box;
+  border-radius: 99px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+
+html {
+  background: var(--bg);
+  scrollbar-gutter: stable;
+}
+
+body {
+  margin: 0;
+  color: var(--text);
+  background-color: var(--bg);
+  background-image: var(--bg-glow);
+  background-attachment: fixed;
+  font: var(--text-weight) var(--fs-base) / 1.6 var(--site-font);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+/* 朴素纸墨画风启用细腻宣纸肌理；现代留白画风保持极致纯净 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  opacity: 0.026;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+html[data-theme="dark"] body::after { opacity: 0.032; }
+html[data-style="modern"] body::after { display: none; }
+
+/* 圆形波纹切换主题/画风（View Transitions API） */
+html.is-theme-switching *,
+html.is-theme-switching *::before,
+html.is-theme-switching *::after {
+  transition: none !important;
+}
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+  z-index: 1;
+}
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+button, input, textarea, select { font: inherit; color: inherit; }
+button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; border: 1px solid var(--line); background: var(--surface); }
+a { color: inherit; text-decoration: none; }
+button:disabled { opacity: 0.42; cursor: default; }
+button:not(:disabled), a {
+  transition: background-color 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease), box-shadow 0.2s var(--ease), opacity 0.2s var(--ease);
+}
+button:not(:disabled):hover { background: var(--surface-soft); border-color: var(--line-strong); }
+:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 68%, transparent); outline-offset: 2px; }
+[hidden], .hidden { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+svg { width: 19px; height: 19px; display: block; flex-shrink: 0; stroke-width: 1.68; }
+::selection { background: color-mix(in srgb, var(--accent) 26%, transparent); color: var(--text); }
+html.modal-open { overflow: hidden; }
+
+.subtle, .field-hint, .status-line { color: var(--muted); font-size: var(--fs-meta); line-height: 1.7; }
+.danger, .error, .is-error { color: #b64e44; }
+html[data-theme="dark"] .danger, html[data-theme="dark"] .error { color: #ee9b90; }
+
+.icon-btn, .close-btn, .reader-maintain {
+  width: 40px;
+  height: 40px;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 12px;
+  background: transparent;
+}
+.quiet-btn, .load-more, .file-button, .save-btn, .add-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  font-size: var(--fs-meta);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.text-btn { border: 0; background: transparent; padding: 7px 10px; border-radius: 8px; color: var(--muted); font-size: var(--fs-meta); }
+.text-btn:not(:disabled):hover { color: var(--text); background: var(--surface-soft); }
+.save-btn, .add-btn {
+  background: var(--text);
+  color: var(--bg);
+  border-color: transparent;
+  font-weight: var(--text-weight);
+  box-shadow: 0 2px 8px -2px rgba(26, 22, 16, 0.22);
+}
+.save-btn:not(:disabled):hover, .add-btn:not(:disabled):hover {
+  background: var(--seal);
+  color: #fff8ee;
+  border-color: transparent;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px -4px color-mix(in srgb, var(--seal) 42%, transparent);
+}
+html[data-style="modern"] .save-btn,
+html[data-style="modern"] .add-btn {
+  border-radius: 99px;
+}
+.close-btn { flex-shrink: 0; border-color: transparent; }
+
+.notice {
+  margin: 16px clamp(16px, 4vw, 64px);
+  padding: 15px 18px;
+  background: var(--surface-raised);
+  border: 1px solid color-mix(in srgb, #bb7162 55%, var(--line));
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.empty-state, .empty-content {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+  gap: 14px;
+  padding: 60px 20px;
+  min-height: 48vh;
+}
+.empty-content h2, .empty-state h1 { font-size: 22px; font-weight: var(--text-weight); margin: 0; letter-spacing: 0.03em; }
+.empty-content p, .empty-state p { color: var(--muted); font-size: var(--fs-meta); margin: 0; max-width: 520px; }
+.empty-content > svg { color: var(--soft); width: 32px; height: 32px; margin-bottom: 4px; }
+
+/* 顶部毛玻璃轻提示（不遮挡页脚，轻盈精致） */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(var(--topbar-h, 86px) + 12px);
+  transform: translate(-50%, -8px) scale(0.97);
+  z-index: 100;
+  max-width: calc(100vw - 32px);
+  padding: 8px 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
+  backdrop-filter: blur(18px) saturate(1.25);
+  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  color: var(--text);
+  box-shadow: var(--shadow-sm);
+  font-size: var(--fs-meta);
+  letter-spacing: 0.02em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0) scale(1); }
+.toast.error {
+  border-color: color-mix(in srgb, #b64e44 45%, var(--line));
+  color: #b64e44;
+}
+html[data-theme="dark"] .toast.error {
+  color: #ee9b90;
+}

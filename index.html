@@ -1,96 +1,103 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light">
+<html lang="zh-CN" data-theme="light" data-style="classic">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#f2f0eb" />
+  <meta name="theme-color" content="#f3f0e8" />
   <title>叁仟雧</title>
   <meta name="description" content="叁仟雧：叁为万物肇始，仟喻山海万千；雧者，群鸟栖木，万物汇归之所。" />
   <script>
-    (()=>{let s='system';try{s=JSON.parse(localStorage.getItem('sanqian-settings-v1')||'{}').theme||localStorage.getItem('sanqian-theme')||'system'}catch(_){}const d=matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=s==='system'?(d?'dark':'light'):s})();
+    (() => {
+      let s = 'system', st = 'classic';
+      try {
+        const cfg = JSON.parse(localStorage.getItem('sanqian-settings-v1') || '{}');
+        s = cfg.theme || localStorage.getItem('sanqian-theme') || 'system';
+        if (cfg.style === 'modern' || cfg.style === 'classic') st = cfg.style;
+      } catch (_) {}
+      const d = matchMedia('(prefers-color-scheme: dark)').matches;
+      document.documentElement.dataset.theme = s === 'system' ? (d ? 'dark' : 'light') : s;
+      document.documentElement.dataset.style = st;
+    })();
   </script>
-  <link rel="stylesheet" href="./assets/vendor/photoswipe/photoswipe.css?v=0.10.3" />
   <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
-  <link rel="stylesheet" href="./assets/css/styles.css?v=0.10.3" />
+  <link rel="stylesheet" href="./assets/css/styles.css?v=0.11.5" />
 </head>
 <body class="home-page" data-active-view="quote">
   <div id="topbarMount"></div>
 
-  <div class="notice" id="storageError" role="alert" hidden><span id="storageErrorText"></span><button class="quiet-btn" id="retryLoad" type="button">重新读取</button></div>
+  <div class="notice" id="storageError" role="alert" hidden>
+    <span id="storageErrorText"></span>
+    <button class="quiet-btn" id="retryLoad" type="button">重新读取</button>
+  </div>
 
   <main id="mainContent">
     <section class="quote-view" id="quoteView">
       <div class="toolbar">
         <div class="filter-strip quote-tag-filter" id="quoteTags" aria-label="句子标签"></div>
-        <div class="toolbar-end"><button class="quiet-btn" id="pauseFlow" type="button" aria-label="暂停流动" aria-pressed="false"><i data-lucide="pause"></i></button><button class="quiet-btn" id="toggleLayout" type="button" aria-label="切换到静态浏览"><i data-lucide="layout-grid"></i></button><button class="quiet-btn" id="shuffleButton" type="button" aria-label="随机"><i data-lucide="shuffle"></i></button></div>
+        <div class="toolbar-end">
+          <button class="quiet-btn" id="pauseFlow" type="button" aria-label="暂停流动" aria-pressed="false"><i data-lucide="pause"></i></button>
+          <button class="quiet-btn" id="toggleLayout" type="button" aria-label="切换到静态浏览"><i data-lucide="layout-grid"></i></button>
+          <button class="quiet-btn" id="shuffleButton" type="button" aria-label="随机"><i data-lucide="shuffle"></i></button>
+        </div>
       </div>
-      <div class="empty-state" id="quoteEmpty" hidden></div><section class="traffic-stage" id="trafficStage" aria-label="摘句"></section><div class="section-more" id="quoteMoreWrap" hidden><button class="load-more" id="quoteMore" type="button">加载更多摘句</button></div>
-    </section>
-
-    <section class="image-section hidden" id="imageSection">
-      <div class="toolbar media-toolbar">
-        <div class="filter-strip media-tag-filter" id="imageTags" aria-label="图集分类"></div>
-        <div class="toolbar-end"></div>
+      <div class="empty-state" id="quoteEmpty" hidden></div>
+      <section class="traffic-stage" id="trafficStage" aria-label="摘句"></section>
+      <div class="section-more" id="quoteMoreWrap" hidden>
+        <button class="load-more" id="quoteMore" type="button">加载更多摘句</button>
       </div>
-      <div class="image-grid pswp-gallery" id="imageGrid"></div>
-      <div class="section-more hidden" id="imageMoreWrap"><button class="load-more" id="imageMore">加载更多</button></div>
-      <div class="empty-state hidden" id="imageEmpty"></div>
-    </section>
-
-    <section class="article-section hidden" id="articleSection">
-      <div class="toolbar media-toolbar">
-        <div class="filter-strip media-tag-filter" id="articleTags" aria-label="长文分类"></div>
-        <div class="toolbar-end"></div>
-      </div>
-      <div class="article-grid" id="articleGrid"></div>
-      <div class="section-more hidden" id="articleMoreWrap"><button class="load-more" id="articleMore">加载更多</button></div>
-      <div class="empty-state hidden" id="articleEmpty"></div>
     </section>
   </main>
 
-  <footer class="site-footer"><p class="site-motto">叁为万物肇始，仟喻山海万千；雧者，群鸟栖木，万物汇归之所。谓之叁仟集</p></footer>
+  <footer class="site-footer">
+    <p class="site-motto"><span class="motto-main">叁为万物肇始，仟喻山海万千；雧者，群鸟栖木，万物汇归之所。</span><span class="motto-tail">谓之叁仟集</span></p>
+  </footer>
 
   <dialog class="composer" id="composer" aria-labelledby="composerTitle">
     <form class="composer-card" id="composerForm">
-      <header class="composer-head"><div><span class="dialog-kicker" id="composerKicker">新收录</span><h2 id="composerTitle">添加内容</h2></div><button class="close-btn" id="closeComposer" type="button" aria-label="关闭"><i data-lucide="x"></i></button></header>
-      <div class="segmented" id="composerTypeSwitch">
-        <label><input type="radio" name="type" value="quote" checked><span>句子</span></label><label><input type="radio" name="type" value="image"><span>图片</span></label><label><input type="radio" name="type" value="article"><span>文章</span></label>
-      </div>
+      <header class="composer-head">
+        <div>
+          <span class="dialog-kicker" id="composerKicker">新收录</span>
+          <h2 id="composerTitle">收录摘句</h2>
+        </div>
+        <button class="close-btn" id="closeComposer" type="button" aria-label="关闭"><i data-lucide="x"></i></button>
+      </header>
       <p class="form-error" id="composerError" role="alert" hidden></p>
       <div id="quoteFields" class="form-stack">
-        <label class="field"><span>内容</span><textarea name="content" rows="6" placeholder="输入句子或片段"></textarea></label>
-        <div class="form-row"><label class="field"><span>作者</span><input name="author" placeholder="来自网络" /></label><label class="field"><span>来源</span><input name="quoteSource" placeholder="可选" /></label></div>
-        <div class="form-row"><label class="field"><span>类型</span><select name="kind"><option value="quote">名言</option><option value="network">来自网络</option></select></label><label class="field"><span>标签</span><input name="quoteTags" placeholder="最多 2 个，用逗号分隔" aria-describedby="quoteTagHint" /></label></div>
-        <small class="field-hint" id="quoteTagHint">用逗号分隔，或点选已有标签。</small><div class="tag-suggestions" id="tagSuggestions" aria-label="已有摘句标签"></div>
+        <label class="field">
+          <span>内容</span>
+          <textarea name="content" rows="6" placeholder="输入句子或片段"></textarea>
+        </label>
+        <div class="form-row">
+          <label class="field"><span>作者</span><input name="author" placeholder="来自网络" /></label>
+          <label class="field"><span>来源</span><input name="quoteSource" placeholder="可选" /></label>
+        </div>
+        <div class="form-row">
+          <label class="field">
+            <span>类型</span>
+            <select name="kind">
+              <option value="quote">名言</option>
+              <option value="network">来自网络</option>
+            </select>
+          </label>
+          <label class="field"><span>标签</span><input name="quoteTags" placeholder="最多 2 个，用逗号分隔" aria-describedby="quoteTagHint" /></label>
+        </div>
+        <small class="field-hint" id="quoteTagHint">用逗号分隔，或点选已有标签。</small>
+        <div class="tag-suggestions" id="tagSuggestions" aria-label="已有摘句标签"></div>
       </div>
-      <div id="imageFields" class="form-stack hidden">
-        <label class="upload-zone"><input id="imageInput" type="file" accept="image/*" /><div id="uploadPlaceholder"><i data-lucide="image-plus"></i><span>选择图片</span><small>JPG · PNG · WEBP · GIF</small></div><img id="imagePreview" class="hidden" alt="图片预览" /></label>
-        <p class="subtle" id="imageFileMeta"></p><label class="field"><span>说明</span><textarea name="caption" rows="3" placeholder="可选"></textarea></label><div class="form-row"><label class="field"><span>来源</span><input name="imageSource" placeholder="可选" /></label><label class="field"><span>分类</span><input name="imageTag" list="knownImageTags" value="其它" placeholder="其它" /></label></div>
-      </div>
-      <div id="articleFields" class="form-stack hidden">
-        <label class="field"><span>标题</span><input name="articleTitle" placeholder="文章标题" /></label><label class="field"><span>摘要</span><textarea name="articleSummary" rows="3" placeholder="可选"></textarea></label><label class="field"><span>正文</span><textarea name="articleBody" rows="8" placeholder="输入正文，空行会保留为段落"></textarea></label>
-        <div class="form-row"><label class="field"><span>作者</span><input name="articleAuthor" placeholder="来自网络" /></label><label class="field"><span>来源</span><input name="articleSource" placeholder="可选" /></label></div>
-        <label class="field"><span>分类</span><input name="articleTag" list="knownArticleTags" value="其它" placeholder="其它" /></label>
-      </div>
-      <footer class="composer-foot"><span class="status-line" id="draftStatus" role="status">输入后自动保存草稿</span><div class="composer-actions"><button class="text-btn" id="discardDraft" type="button">丢弃草稿</button><button class="save-btn" id="saveContent" type="submit">保存</button></div></footer>
+      <footer class="composer-foot">
+        <span class="status-line" id="draftStatus" role="status">输入后自动保存草稿</span>
+        <div class="composer-actions">
+          <button class="text-btn" id="discardDraft" type="button">丢弃草稿</button>
+          <button class="save-btn" id="saveContent" type="submit">保存</button>
+        </div>
+      </footer>
     </form>
   </dialog>
 
-  <datalist id="knownImageTags"></datalist><datalist id="knownArticleTags"></datalist>
-  <div id="settingsMount"></div><div class="toast" id="toast" role="status"></div>
-  <script src="./assets/vendor/lucide/lucide.js?v=0.10.3"></script>
-  <script src="./assets/js/shell.js?v=0.10.3"></script>
-  <script src="./assets/js/common.js?v=0.10.3"></script>
-  <script src="./assets/js/selects.js?v=0.10.3"></script>
-  <script src="./assets/data/content.js?v=0.10.3"></script>
-  <script src="./assets/js/data-store.js?v=0.10.3"></script>
-  <script src="./assets/js/keywords.js?v=0.10.3"></script>
-  <script src="./assets/js/settings.js?v=0.10.3"></script>
-  <script src="./assets/js/backup.js?v=0.10.3"></script>
-  <script src="./assets/vendor/masonry-layout/masonry.pkgd.min.js?v=0.10.3"></script>
-  <script src="./assets/js/composer.js?v=0.10.3"></script>
-  <script src="./assets/js/traffic.js?v=0.10.3"></script>
-  <script src="./assets/js/app.js?v=0.10.3"></script>
-  <script type="module" src="./assets/js/gallery.js?v=0.10.3"></script>
+  <div id="settingsMount"></div>
+  <div class="toast" id="toast" role="status"></div>
+  <script src="./assets/vendor/lucide/lucide.js?v=0.11.5"></script>
+  <script src="./assets/data/content.js?v=0.11.5"></script>
+  <script type="module" src="./assets/js/app.js?v=0.11.5"></script>
 </body>
 </html>

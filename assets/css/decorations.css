@@ -1,0 +1,189 @@
+/* ==========================================================================
+   装饰与全端响应式层（Decorations & Mobile Adaptation）
+   包含手写笔触、十种标签色相，以及平板/手机/小屏多页面精细适配
+   ========================================================================== */
+
+/* 手写关键词标记 */
+.keyword-highlight {
+  background: transparent var(--ink, none) left bottom / 100% var(--ink-size, 0.3em) no-repeat;
+  color: inherit;
+  padding-bottom: 0.03em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+html[data-keyword-thickness="thin"] { --ink-size: 0.18em; }
+html[data-keyword-thickness="bold"] { --ink-size: 0.43em; }
+html[data-keyword-line="off"] .keyword-highlight { background-image: none; }
+
+.keyword-highlight.is-ready[data-hl="0"] { --ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cpath d='M2 12 C19 8 35 15 52 10 S86 9 118 12' fill='none' stroke='%236f8fd6' stroke-opacity='.74' stroke-width='3.2' stroke-linecap='round'/%3E%3Cpath d='M9 16 C34 13 59 17 87 14 S105 13 116 14' fill='none' stroke='%236f8fd6' stroke-opacity='.34' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.keyword-highlight.is-ready[data-hl="1"] { --ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cpath d='M3 12 C23 14 39 8 59 11 S91 14 117 9' fill='none' stroke='%23d47768' stroke-opacity='.72' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.keyword-highlight.is-ready[data-hl="2"] { --ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cpath d='M2 15 Q21 6 44 12 T82 10 T118 13' fill='none' stroke='%238775c8' stroke-opacity='.72' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M16 17 Q48 13 78 16 T112 14' fill='none' stroke='%238775c8' stroke-opacity='.25' stroke-width='1' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.keyword-highlight.is-ready[data-hl="3"] { --ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cpath d='M2 13 L18 9 L32 14 L49 10 L66 13 L83 9 L101 13 L118 10' fill='none' stroke='%23c3943f' stroke-opacity='.73' stroke-width='2.7' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.keyword-highlight.is-ready[data-hl="4"] { --ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cpath d='M3 15 C27 17 46 8 72 12 C92 16 104 10 117 9' fill='none' stroke='%234d978a' stroke-opacity='.69' stroke-width='4' stroke-linecap='round'/%3E%3Cpath d='M8 10 C31 8 57 13 88 9' fill='none' stroke='%234d978a' stroke-opacity='.28' stroke-width='1.1' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.keyword-highlight.is-ready[data-hl="5"] { --ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 22' preserveAspectRatio='none'%3E%3Cpath d='M2 14 C14 10 29 11 42 13 M47 11 C62 9 77 14 91 11 M97 13 C105 10 112 12 118 10' fill='none' stroke='%23738f59' stroke-opacity='.75' stroke-width='3.5' stroke-linecap='round'/%3E%3C/svg%3E"); }
+
+/* 十种中文标签色相映射 */
+:is(.flow-tags span, .reader-tag-link)[data-tag-name="生活"] { --tag-hue: 18; }
+:is(.flow-tags span, .reader-tag-link)[data-tag-name="成长"] { --tag-hue: 145; }
+:is(.flow-tags span, .reader-tag-link)[data-tag-name="思想"] { --tag-hue: 225; }
+:is(.flow-tags span, .reader-tag-link)[data-tag-name="教育"] { --tag-hue: 195; }
+:is(.flow-tags span, .reader-tag-link)[data-tag-name="勇气"] { --tag-hue: 42; }
+:is(.flow-tags span, .reader-tag-link)[data-tag-name="社会"] { --tag-hue: 278; }
+:is(.flow-tags span, .reader-tag-link)[data-tag-name="文学"] { --tag-hue: 170; }
+:is(.flow-tags span, .reader-tag-link)[data-tag-name="时间"] { --tag-hue: 100; }
+:is(.flow-tags span, .reader-tag-link)[data-tag-name="幽默"] { --tag-hue: 335; }
+:is(.flow-tags span, .reader-tag-link)[data-tag-name="其它"] { --tag-hue: 210; }
+
+/* ==========================================================================
+   平板端适配（<= 900px）
+   ========================================================================== */
+@media (max-width: 900px) {
+  .topbar { padding: env(safe-area-inset-top, 0px) 18px 0; column-gap: 12px; }
+  .reader-context { grid-template-columns: auto 1fr; padding: 16px 20px; gap: 14px; }
+  #readerPosition { max-width: none; justify-self: end; text-align: right; }
+  #readerHelp { display: none; }
+  .reader-stage { padding: 36px 28px 116px; }
+}
+
+/* ==========================================================================
+   移动端全页面精细适配（<= 640px）：首页、阅读页、设置与收录弹窗
+   ========================================================================== */
+@media (max-width: 640px) {
+  /* 顶栏与标签带 */
+  .topbar {
+    padding: env(safe-area-inset-top, 0px) 14px 0;
+    column-gap: 8px;
+    grid-template-rows: 50px auto;
+  }
+  .brand { gap: 8px; }
+  .brand-mark { width: 28px; height: 29px; font-size: 19px; }
+  .brand-name { font-size: 17px; letter-spacing: 0.08em; }
+  .brand-version { display: none; }
+
+  .top-actions { gap: 3px; }
+  .top-actions .icon-btn { width: 34px; height: 34px; }
+  .top-actions .add-btn { width: 34px; height: 34px; min-height: 34px; padding: 0; margin-left: 4px; border-radius: 10px; }
+  .add-btn span { display: none; }
+
+  .toolbar { height: 40px; gap: 8px; }
+  .toolbar-end { gap: 2px; }
+  .toolbar-end .quiet-btn { width: 32px; height: 32px; min-height: 32px; }
+  .filter-chip { height: 30px; padding: 2px 10px; font-size: 13px; }
+  .filter-chip small { font-size: 11px; }
+
+  /* 首页摘句舞台与卡片 */
+  .traffic-stage { --flow-gap: 10px; padding: 12px 0 14px; }
+  .traffic-stage:not(.quote-grid) {
+    mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
+  }
+  .flow-card {
+    height: 164px;
+    border-radius: 14px;
+    grid-template-rows: minmax(0, 1fr) 34px;
+  }
+  .flow-card-link { padding: 11px 14px 0; }
+  .flow-card blockquote {
+    font-size: 16px;
+    line-height: 1.5;
+    margin: 7px 0 2px;
+  }
+  .flow-card-bottom { padding: 0 14px 8px; }
+  .quote-grid { padding: 12px 14px 22px; }
+  .site-footer { padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
+  .site-motto { font-size: 12px; line-height: 1.75; }
+  .motto-tail { display: block; margin-top: 2px; }
+
+  /* 弹窗与表单（移动端抽屉感大宽度 + 防 iOS 输入缩放） */
+  dialog {
+    width: calc(100vw - 16px) !important;
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 20px);
+    border-radius: 18px;
+  }
+  .composer-card { padding: 18px 16px; gap: 13px; max-height: calc(100dvh - 20px); }
+  .settings-card { padding: 18px 16px; gap: 14px; max-height: calc(100dvh - 20px); }
+  .composer-head h2, .settings-head h2 { font-size: 20px; }
+  .form-row { grid-template-columns: 1fr; gap: 12px; }
+  .form-stack { gap: 12px; }
+  .field input, .field textarea { font-size: 16px; }
+  .composer-foot { flex-wrap: wrap; gap: 8px; }
+  .composer-foot .status-line { width: 100%; font-size: 12px; }
+  .composer-actions { margin-left: auto; }
+  .setting-row { gap: 12px; min-height: 62px; padding: 10px 0; }
+  .setting-row > .custom-select { width: 136px; max-width: 48%; }
+  .setting-range-box { width: 144px; }
+
+  /* 阅读页移动端精细适配：reader-identity 与 reader-meta-actions 同行，统一 13px */
+  .reader-context { padding: 14px 16px 6px; font-size: 12px; }
+  .reader-back { padding: 5px 10px 5px 6px; }
+  .reader-stage {
+    padding: 22px 16px calc(108px + env(safe-area-inset-bottom, 0px));
+    min-height: calc(100svh - 130px);
+  }
+  .reader-content { padding: 18px 2px 12px; }
+  html[data-style="modern"] .reader-content {
+    padding: 40px 18px 18px;
+    border-radius: 18px;
+  }
+  .reader-content::before { font-size: 62px; top: -24px; left: 2px; }
+  html[data-style="modern"] .reader-content::before { font-size: 46px; top: 8px; left: 16px; }
+  .reader-content blockquote { font-size: 24px; line-height: 1.66; letter-spacing: 0; }
+  html[data-style="modern"] .reader-content blockquote { font-size: 23px; }
+  .reader-content.is-long blockquote { font-size: 20px; }
+  .reader-content.is-very-long blockquote { font-size: 18px; line-height: 1.85; }
+
+  .reader-meta {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 6px 10px;
+    margin-top: 20px;
+    padding-top: 12px;
+  }
+  .reader-signature,
+  .reader-author-block {
+    display: contents;
+  }
+  .reader-meta-actions { grid-column: 1; grid-row: 1; justify-content: flex-start; gap: 6px; }
+  .reader-identity { grid-column: 2; grid-row: 1; justify-content: flex-end; align-items: center; }
+  .reader-tags { grid-column: 1 / -1; grid-row: 2; justify-content: flex-end; gap: 6px; margin-top: 0; }
+  .reader-maintenance-actions { grid-column: 1 / -1; grid-row: 3; justify-content: flex-end; }
+  .reader-tag-link { font-size: 13px; }
+  .reader-meta-link { font-size: 13px; padding: 2px 4px; }
+  .reader-source-link { font-size: 13px; }
+  .reader-like, .reader-replay { height: 38px; min-width: 38px; padding: 0 10px; }
+  .reader-like b { font-size: 13px; }
+
+  .reader-dock {
+    bottom: max(14px, env(safe-area-inset-bottom));
+    padding: 5px;
+    gap: 4px;
+    border-radius: 18px;
+  }
+  .reader-dock > button { width: 48px; height: 44px; border-radius: 13px; }
+
+  .reader-quick-panel { max-height: 80dvh; }
+  .reader-quick-panel header { padding: 16px; }
+  .reader-quick-item { gap: 12px; padding: 13px 10px; }
+  .reader-quick-item span { font-size: 14px; }
+}
+
+/* 超小屏手机（<= 390px） */
+@media (max-width: 390px) {
+  .brand-name { font-size: 16px; }
+  .flow-card { height: 158px; }
+  .flow-card blockquote { font-size: 15px; }
+  .reader-content blockquote { font-size: 22px; }
+}
+
+/* 触摸设备关闭单卡与详情页聚光光圈，保持点击跟手 */
+@media (hover: none) {
+  .flow-card::after,
+  .reader-content::after { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button, a, .flow-card, dialog[open] { transition: none; animation: none; }
+}
+html[data-motion="reduced"] .is-leaving { transform: none; }

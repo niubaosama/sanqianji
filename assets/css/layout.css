@@ -1,0 +1,122 @@
+/* ==========================================================================
+   布局壳层（Layout）：极简吸顶主栏、印章/徽标、标签工具带与卷尾页脚
+   ========================================================================== */
+
+.home-page { min-height: 100svh; display: flex; flex-direction: column; }
+.home-page > .topbar { flex-shrink: 0; }
+.home-page #mainContent { flex: 1; min-width: 0; }
+
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 60;
+  padding: env(safe-area-inset-top, 0px) clamp(16px, 3.6vw, 56px) 0;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 52px auto;
+  align-items: center;
+  column-gap: 18px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: blur(24px) saturate(1.25);
+  -webkit-backdrop-filter: blur(24px) saturate(1.25);
+}
+
+html[data-style="modern"] .topbar {
+  background: color-mix(in srgb, var(--bg) 72%, transparent);
+}
+
+.brand { display: inline-flex; align-items: center; gap: 10px; justify-self: start; min-width: 0; }
+.brand-mark { display: none; }
+
+.brand-name { font: var(--text-weight) var(--fs-brand) / 1.2 var(--site-font); letter-spacing: 0.12em; white-space: nowrap; }
+.brand-version {
+  font: var(--text-weight) var(--fs-xs) / 1 var(--site-font);
+  color: var(--muted);
+  letter-spacing: 0.02em;
+  align-self: center;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-raised) 70%, transparent);
+}
+
+.top-actions { display: flex; align-items: center; gap: 4px; justify-self: end; }
+.top-actions .icon-btn { width: 34px; height: 34px; border-color: transparent; border-radius: 10px; color: var(--muted); }
+.top-actions .icon-btn:not(:disabled):hover { color: var(--text); }
+.top-actions .style-toggle.is-modern { color: var(--accent); background: var(--accent-soft); }
+.top-actions .add-btn { display: none !important; }
+.top-actions svg { width: 16px; height: 16px; }
+
+.browse-tools { grid-column: 1 / -1; min-width: 0; }
+.browse-tools:empty { display: none; }
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 38px;
+  min-width: 0;
+  border-top: 1px solid color-mix(in srgb, var(--line) 72%, transparent);
+}
+.filter-strip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+  min-width: 0;
+  flex: 1;
+  padding: 3px 20px 3px 0;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent 100%);
+  -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 24px), transparent 100%);
+}
+.filter-strip::-webkit-scrollbar { display: none; }
+.filter-chip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  height: 28px;
+  padding: 2px 11px;
+  border-color: transparent;
+  background: transparent;
+  border-radius: 99px;
+  font-size: var(--fs-meta);
+  color: var(--muted);
+}
+.filter-chip:hover { color: var(--text); background: var(--surface-soft); }
+.filter-chip small { font-size: var(--fs-xs); opacity: 0.62; font-variant-numeric: tabular-nums; }
+.filter-chip.active { background: var(--text); color: var(--bg); box-shadow: 0 2px 8px -2px rgba(24, 20, 14, 0.25); }
+.filter-chip.active:hover { background: var(--text); color: var(--bg); border-color: transparent; }
+
+.toolbar-end { display: flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.toolbar-end:empty { display: none; }
+.toolbar-end .quiet-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 30px;
+  min-height: 30px;
+  padding: 0;
+  border-color: transparent;
+  background: transparent;
+  border-radius: 9px;
+  color: var(--muted);
+}
+.toolbar-end .quiet-btn:not(:disabled):hover { color: var(--text); }
+.toolbar-end svg { width: 17px; height: 17px; }
+
+.site-footer {
+  margin-top: auto;
+  flex-shrink: 0;
+  padding: 18px 22px calc(22px + env(safe-area-inset-bottom, 0px));
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+}
+.site-motto { max-width: 760px; margin: 0; color: var(--muted); font-size: var(--fs-sm); letter-spacing: 0.06em; line-height: 1.75; }
+.motto-tail { white-space: nowrap; display: inline-block; }
