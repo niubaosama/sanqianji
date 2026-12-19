@@ -2,15 +2,16 @@
  * 首页业务编排（Home Page · 纯摘句版）
  * 统一串联 Shell、Selects、Settings、Backup、Composer 与 Traffic 流动长廊。
  */
-import { STORAGE_KEYS } from '../core/constants.js?v=0.11.5';
-import * as Common from '../core/common.js?v=0.11.5';
-import * as Store from '../core/data-store.js?v=0.11.5';
-import { initShell } from '../ui/shell.js?v=0.11.5';
-import { initSelects } from '../ui/selects.js?v=0.11.5';
-import { initSettings, getSettings, toggleTheme, toggleStyle, openSettingsDialog } from '../ui/settings.js?v=0.11.5';
-import { initBackup, refreshBackup } from '../ui/backup.js?v=0.11.5';
-import { initComposer, openComposer } from '../ui/composer.js?v=0.11.5';
-import { initTraffic, renderTrafficStage } from './traffic.js?v=0.11.5';
+import { STORAGE_KEYS } from '../core/constants.js?v=0.11.6';
+import * as Common from '../core/common.js?v=0.11.6';
+import * as Store from '../core/data-store.js?v=0.11.6';
+import { initShell } from '../ui/shell.js?v=0.11.6';
+import { initSelects } from '../ui/selects.js?v=0.11.6';
+import { initSettings, getSettings, toggleTheme, toggleStyle, openSettingsDialog } from '../ui/settings.js?v=0.11.6';
+import { initBackup, refreshBackup } from '../ui/backup.js?v=0.11.6';
+import { initComposer, openComposer } from '../ui/composer.js?v=0.11.6';
+import { createReaderController } from '../ui/reader-view.js?v=0.11.6';
+import { initTraffic, renderTrafficStage, syncPlayback } from './traffic.js?v=0.11.6';
 
 const $ = id => document.getElementById(id);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -37,8 +38,11 @@ const quoteToolbar = $('quoteView').querySelector('.toolbar');
 $('browseTools').appendChild(quoteToolbar);
 
 let resizeTimer;
+let lastLayoutWidth = innerWidth;
 let loading = true;
 let homeState = null;
+let savedHomeScrollY = 0;
+let savedHomeUrl = location.href;
 
 try {
   homeState = history.state?.sanqianHome || JSON.parse(sessionStorage.getItem(STORAGE_KEYS.homeState) || 'null');
@@ -195,6 +199,89 @@ async function deleteQuote(id) {
   }
 }
 
+// 站内零重载阅读器：点击卡片瞬间切换详情视图，零网络等待、零页面重载
+const inlineReader = createReaderController({
+  standalone: false,
+  overlayEl: $('readerOverlay'),
+  getRecords: () => state.records,
+  onReturnHome: () => closeInlineReader(false),
+  onLikeChange: (id, liked) => {
+    const key = String(id);
+    $$('[data-like-id]')
+      .filter(button => button.dataset.likeId === key)
+      .forEach(button => {
+        button.classList.toggle('liked', liked);
+        button.setAttribute('aria-pressed', String(liked));
+        button.setAttribute('aria-label', liked ? '取消喜欢' : '喜欢');
+        button.querySelector('span').textContent = liked ? '1' : '0';
+      });
+  },
+  onEdit: item => {
+    if (!getSettings().editMode || loading) return;
+    closeInlineReader(true);
+    openComposer(item);
+  },
+  onDelete: async item => {
+    await deleteQuote(item.id);
+    if (inlineReader.isActive()) {
+      inlineReader.openQuote(null, inlineReader.getScope(), { keepIndex: true });
+    }
+  },
+  onRetry: () => reload().catch(err => Common.toast(Common.errorMessage(err), true))
+});
+
+function openInlineReader(id, scope) {
+  if (!inlineReader.isActive()) {
+    savedHomeScrollY = scrollY;
+    savedHomeUrl = location.href;
+  }
+  persistHomeState();
+  $('readerOverlay').hidden = false;
+  document.body.classList.add('in-reader', 'reader-page');
+  syncPlayback();
+  inlineReader.openQuote(id, scope, {
+    pushUrl: !history.state?.sanqianOverlayReader,
+    historyState: { sanqianOverlayReader: true, id: String(id), scope }
+  });
+}
+
+function closeInlineReader(fromPopstate = false) {
+  if (!inlineReader.isActive()) return;
+  inlineReader.closeView();
+  $('readerOverlay').hidden = true;
+  document.body.classList.remove('in-reader', 'reader-page');
+  document.title = '叁仟雧';
+
+  if (!fromPopstate && history.state?.sanqianOverlayReader) {
+    history.back();
+  } else if (!fromPopstate && location.pathname.endsWith('reader.html')) {
+    history.replaceState({ ...history.state, sanqianOverlayReader: false }, '', savedHomeUrl || './index.html');
+  }
+
+  requestAnimationFrame(() => {
+    scrollTo({ top: savedHomeScrollY, behavior: 'instant' });
+    syncPlayback();
+  });
+}
+
+window.addEventListener('popstate', event => {
+  if (event.state?.sanqianOverlayReader && event.state.id) {
+    openInlineReader(event.state.id, event.state.scope || readingScope());
+  } else if (inlineReader.isActive()) {
+    closeInlineReader(true);
+  }
+});
+
+const brandLink = document.querySelector('.brand');
+if (brandLink) {
+  brandLink.addEventListener('click', event => {
+    if (inlineReader.isActive()) {
+      event.preventDefault();
+      closeInlineReader(false);
+    }
+  });
+}
+
 // 3. 绑定收录弹窗与交互事件
 initComposer({
   records: () => state.records,
@@ -324,15 +411,34 @@ document.addEventListener('click', event => {
     return;
   }
 
-  // 点击卡片任意非按钮区域，直接进入详情阅读页
+  // 点击卡片任意非按钮区域，直接站内零重载秒开详情阅读视图（支持 Ctrl/Cmd 新标签打开）
   const readerLink = event.target.closest('a[href*="reader.html"]');
   if (readerLink) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button === 1) {
+      persistHomeState();
+      return;
+    }
+    const cardEl = readerLink.closest('[data-item-id]');
+    if (cardEl?.dataset.itemId) {
+      event.preventDefault();
+      openInlineReader(cardEl.dataset.itemId, readingScope());
+      return;
+    }
     persistHomeState();
     return;
   }
 
   const card = event.target.closest('[data-reader-url]');
   if (card && !event.target.closest('button,a')) {
+    if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
+      persistHomeState();
+      window.open(card.dataset.readerUrl, '_blank', 'noopener');
+      return;
+    }
+    if (card.dataset.itemId) {
+      openInlineReader(card.dataset.itemId, readingScope());
+      return;
+    }
     persistHomeState();
     location.href = card.dataset.readerUrl;
   }
@@ -369,19 +475,20 @@ window.addEventListener('storage', event => {
   }
 });
 
-function resizeLayout() {
+function resizeLayout(force = false) {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => {
-    if (loading) return;
+    if (loading || inlineReader.isActive()) return;
+    if (!force && Math.abs(innerWidth - lastLayoutWidth) < 2) return;
+    lastLayoutWidth = innerWidth;
     renderTraffic();
     Common.icons();
   }, 160);
 }
 
-window.addEventListener('resize', resizeLayout);
-const boundsObserver = new ResizeObserver(resizeLayout);
+window.addEventListener('resize', () => resizeLayout(false));
+const boundsObserver = new ResizeObserver(() => resizeLayout(false));
 boundsObserver.observe($('topbar'));
-boundsObserver.observe(document.querySelector('.site-footer'));
 
 document.addEventListener('visibilitychange', () => {
   document.body.dataset.pageHidden = String(document.hidden);

@@ -2,10 +2,10 @@
  * 全站外观与阅读偏好管理（Settings）
  * 支持明暗主题 × 画风主题（朴素纸墨 / 现代留白）正交组合并持久化保存。
  */
-import { STORAGE_KEYS, GOOGLE_FONT_FAMILIES } from '../core/constants.js?v=0.11.5';
-import { readPref, writePref, toast, errorMessage, icons, reducedMotion } from '../core/common.js?v=0.11.5';
-import { openDialog, closeDialog } from './shell.js?v=0.11.5';
-import { syncSelects, closeSelects } from './selects.js?v=0.11.5';
+import { STORAGE_KEYS, GOOGLE_FONT_FAMILIES } from '../core/constants.js?v=0.11.6';
+import { readPref, writePref, toast, errorMessage, icons, reducedMotion } from '../core/common.js?v=0.11.6';
+import { openDialog, closeDialog } from './shell.js?v=0.11.6';
+import { syncSelects, closeSelects } from './selects.js?v=0.11.6';
 
 const DEFAULTS = {
   style: 'classic',

@@ -16,7 +16,9 @@
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 clamp(20px, 4vw, 68px), #000 calc(100% - clamp(20px, 4vw, 68px)), transparent 100%);
 }
 .traffic-lane { overflow-x: clip; overflow-y: visible; display: flex; touch-action: pan-y; cursor: grab; }
+.traffic-lane.is-holding,
 .traffic-lane.is-dragging { cursor: grabbing; }
+.traffic-sentinel { height: 1px; width: 100%; pointer-events: none; }
 .lane-track, .lane-set { display: flex; flex-shrink: 0; gap: var(--flow-gap); }
 .lane-track { width: max-content; will-change: transform; gap: 0; }
 .lane-set { padding-right: var(--flow-gap); }

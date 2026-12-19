@@ -1,19 +1,56 @@
 /**
  * 首页流动长廊引擎（Traffic Stage）
- * 负责卡片槽位复用、自适应多行流动动画（Web Animations API）与静态等宽网格切换。
+ * 负责卡片槽位复用、多行不重复渐进滚动（最多 20 行）、单行按住/拖动暂停、
+ * 屏外自动暂停节能（IntersectionObserver）与静态等宽网格切换。
  */
-import { cleanSource, likes, readerUrl } from '../core/common.js?v=0.11.5';
-import { toHTML as keywordsToHTML } from '../core/keywords.js?v=0.11.5';
+import { cleanSource, icons, likes, readerUrl } from '../core/common.js?v=0.11.6';
+import { toHTML as keywordsToHTML } from '../core/keywords.js?v=0.11.6';
+
+const MAX_LANES = 20;
+const BATCH_APPEND_ROWS = 4;
 
 let root = null;
 const lanes = [];
 const grid = document.createElement('div');
 grid.className = 'traffic-grid';
+const sentinel = document.createElement('div');
+sentinel.className = 'traffic-sentinel';
+sentinel.setAttribute('aria-hidden', 'true');
 
 let slot = 0;
 let current = null;
+let laneGroups = [];
+let renderedRows = 0;
 let observersBound = false;
+let laneVisObserver = null;
+let sentinelObserver = null;
 let suppressClickUntil = 0;
+
+// 判断全局是否处于暂停态
+function isGloballyPaused() {
+  return (
+    document.body.dataset.activeView !== 'quote' ||
+    document.body.classList.contains('in-reader') ||
+    document.hidden ||
+    document.documentElement.classList.contains('modal-open') ||
+    document.body.classList.contains('lightbox-open') ||
+    document.body.dataset.flowPaused === 'true' ||
+    document.body.dataset.flowSelecting === 'true'
+  );
+}
+
+// 同步单条轨道的播放/暂停态（兼顾全局暂停、按住/拖动交互与视口可见性）
+function syncLanePlayback(lane) {
+  if (!lane?.animation) return;
+  const shouldPause =
+    isGloballyPaused() ||
+    lane.node.hidden ||
+    root?.hidden ||
+    lane.interacting ||
+    lane.inView === false;
+  if (shouldPause) lane.animation.pause();
+  else lane.animation.play();
+}
 
 // 沿轨道方向按像素偏移推进动画进度（正值向右推，负值向左推）
 function shiftLaneByPx(lane, deltaPx) {
@@ -26,7 +63,7 @@ function shiftLaneByPx(lane, deltaPx) {
   lane.animation.currentTime = ((cur + deltaTime) % duration + duration) % duration;
 }
 
-// 给每条流动轨道绑定桌面端鼠标拖拽 & 移动端左右滑动加速（带惯性衰减）
+// 给每条流动轨道绑定按住即停 + 桌面端鼠标拖拽 & 移动端左右滑动加速（带惯性衰减）
 function bindLaneScrub(lane) {
   let activeId = null;
   let startX = 0;
@@ -44,6 +81,12 @@ function bindLaneScrub(lane) {
     }
   };
 
+  const releaseInteraction = () => {
+    lane.interacting = false;
+    lane.node.classList.remove('is-holding', 'is-dragging');
+    syncLanePlayback(lane);
+  };
+
   const runInertia = () => {
     let prev = performance.now();
     const tick = now => {
@@ -55,6 +98,7 @@ function bindLaneScrub(lane) {
         inertiaRaf = requestAnimationFrame(tick);
       } else {
         inertiaRaf = 0;
+        releaseInteraction();
       }
     };
     inertiaRaf = requestAnimationFrame(tick);
@@ -70,6 +114,10 @@ function bindLaneScrub(lane) {
     lastTime = performance.now();
     velocity = 0;
     dragging = false;
+    // 按下即暂停对应行流动，松手或惯性结束后自动恢复
+    lane.interacting = true;
+    lane.node.classList.add('is-holding');
+    lane.animation?.pause();
   });
 
   lane.node.addEventListener('pointermove', event => {
@@ -79,12 +127,14 @@ function bindLaneScrub(lane) {
     const totalY = event.clientY - startY;
 
     if (!dragging) {
-      if (Math.abs(totalX) > 8 && Math.abs(totalX) > Math.abs(totalY)) {
+      if (Math.abs(totalX) > 6 && Math.abs(totalX) > Math.abs(totalY)) {
         dragging = true;
         lane.node.classList.add('is-dragging');
         try { lane.node.setPointerCapture(event.pointerId); } catch {}
       } else if (Math.abs(totalY) > 12) {
+        // 纵向滚动页面时及时释放按住暂停态，避免卡住行动画
         activeId = null;
+        releaseInteraction();
         return;
       } else {
         return;
@@ -106,12 +156,22 @@ function bindLaneScrub(lane) {
       dragging = false;
       lane.node.classList.remove('is-dragging');
       suppressClickUntil = performance.now() + 260;
-      if (Math.abs(velocity) > 0.08) runInertia();
+      if (Math.abs(velocity) > 0.08) {
+        runInertia();
+        return;
+      }
     }
+    releaseInteraction();
   };
 
   lane.node.addEventListener('pointerup', endDrag);
   lane.node.addEventListener('pointercancel', endDrag);
+  lane.node.addEventListener('lostpointercapture', event => {
+    if (event.pointerId === activeId && !dragging) {
+      activeId = null;
+      releaseInteraction();
+    }
+  });
 
   // 桌面端触控板横向滑动或 Shift+滚轮直接加速该行流动
   lane.node.addEventListener('wheel', event => {
@@ -204,7 +264,11 @@ function fillCard(node, item, scope, duplicate) {
 
 // 卡片槽位只增不重建，筛选、随机和字体设置仅就地更新内容
 function fillSet(set, items, scope, duplicate = false) {
-  while (set.children.length < items.length) set.appendChild(createCard());
+  let created = false;
+  while (set.children.length < items.length) {
+    set.appendChild(createCard());
+    created = true;
+  }
   [...set.children].forEach((node, i) => {
     if (i < items.length) fillCard(node, items[i], scope, duplicate);
     else {
@@ -212,6 +276,7 @@ function fillSet(set, items, scope, duplicate = false) {
       node.item = null;
     }
   });
+  return created;
 }
 
 function createLane(index) {
@@ -227,7 +292,7 @@ function createLane(index) {
 
   track.append(first, mirror);
   node.appendChild(track);
-  root.appendChild(node);
+  root.insertBefore(node, sentinel);
 
   const lane = {
     node,
@@ -236,11 +301,15 @@ function createLane(index) {
     mirror,
     animation: null,
     distance: 0,
-    baseSpeed: 18 + Math.random() * 24,
-    direction: Math.random() < 0.5 ? 'normal' : 'reverse'
+    interacting: false,
+    inView: true,
+    baseSpeed: 18 + Math.random() * 22,
+    direction: index % 2 === 0 ? 'normal' : 'reverse'
   };
+  node._laneRef = lane;
   track.dataset.lane = String(index);
   bindLaneScrub(lane);
+  laneVisObserver?.observe(node);
   return lane;
 }
 
@@ -268,27 +337,44 @@ function animateLane(lane) {
   lane.track.dataset.speed = ((lane.baseSpeed * Number(current.speed)) / 100).toFixed(2);
 }
 
+// 渲染指定区间内的轨道行（用于首屏与向下滚动按需追加）
+function renderLaneRange(fromIndex, toIndex) {
+  let createdAny = false;
+  for (let i = fromIndex; i < toIndex; i++) {
+    const lane = lanes[i] || (lanes[i] = createLane(i));
+    lane.node.hidden = false;
+    lane.interacting = false;
+    lane.node.classList.remove('is-holding', 'is-dragging');
+    const c1 = fillSet(lane.first, laneGroups[i], current.scope);
+    const c2 = fillSet(lane.mirror, laneGroups[i], current.scope, true);
+    if (c1 || c2) createdAny = true;
+    animateLane(lane);
+    syncLanePlayback(lane);
+  }
+  renderedRows = Math.max(renderedRows, toIndex);
+  sentinel.hidden = renderedRows >= laneGroups.length;
+  if (createdAny) icons();
+}
+
+function appendMoreLanes(count = BATCH_APPEND_ROWS) {
+  if (!current || renderedRows >= laneGroups.length) {
+    sentinel.hidden = true;
+    return;
+  }
+  const nextEnd = Math.min(laneGroups.length, renderedRows + count);
+  renderLaneRange(renderedRows, nextEnd);
+}
+
 export function syncPlayback() {
   if (!root) return;
-  const paused =
-    document.body.dataset.activeView !== 'quote' ||
-    document.hidden ||
-    document.documentElement.classList.contains('modal-open') ||
-    document.body.classList.contains('lightbox-open') ||
-    document.body.dataset.flowPaused === 'true' ||
-    document.body.dataset.flowSelecting === 'true';
-
-  lanes.forEach(lane => {
-    if (!lane.animation) return;
-    if (paused || lane.node.hidden || root.hidden) lane.animation.pause();
-    else lane.animation.play();
-  });
+  lanes.forEach(syncLanePlayback);
 }
 
 export function initTraffic() {
   root = document.getElementById('trafficStage');
   if (!root) return;
-  root.replaceChildren(grid);
+  root.replaceChildren(grid, sentinel);
+  sentinel.hidden = true;
 
   if (!observersBound) {
     observersBound = true;
@@ -298,6 +384,27 @@ export function initTraffic() {
         event.stopImmediatePropagation();
       }
     }, true);
+
+    // 屏外轨道自动暂停动画，滚入视口再恢复，确保 20 行丝滑低耗
+    if ('IntersectionObserver' in window) {
+      laneVisObserver = new IntersectionObserver(entries => {
+        entries.forEach(entry => {
+          const lane = entry.target._laneRef;
+          if (!lane) return;
+          lane.inView = entry.isIntersecting;
+          syncLanePlayback(lane);
+        });
+      }, { rootMargin: '160px 0px' });
+
+      // 向下滚动接近底部时自动追加下一批不重复卡片行（最多 20 行）
+      sentinelObserver = new IntersectionObserver(entries => {
+        if (entries.some(entry => entry.isIntersecting)) {
+          appendMoreLanes(BATCH_APPEND_ROWS);
+        }
+      }, { rootMargin: '420px 0px' });
+      sentinelObserver.observe(sentinel);
+    }
+
     new MutationObserver(syncPlayback).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     new MutationObserver(syncPlayback).observe(document.body, {
       attributes: true,
@@ -325,7 +432,14 @@ export function renderTrafficStage(items, { scope, speed, limit }) {
   root.className = 'traffic-stage' + (fixed ? ' quote-grid' : '') + (!items.length ? ' empty' : '');
   root.hidden = !items.length;
   grid.hidden = !fixed;
-  lanes.forEach(lane => { lane.node.hidden = true; });
+  sentinel.hidden = true;
+  laneGroups = [];
+  renderedRows = 0;
+  lanes.forEach(lane => {
+    lane.node.hidden = true;
+    lane.interacting = false;
+    lane.node.classList.remove('is-holding', 'is-dragging');
+  });
 
   if (!items.length) {
     syncPlayback();
@@ -339,29 +453,25 @@ export function renderTrafficStage(items, { scope, speed, limit }) {
     return { fixed: true, shown: shown.length };
   }
 
-  const availableHeight =
-    innerHeight -
-    document.getElementById('topbar').getBoundingClientRect().height -
-    document.querySelector('.site-footer').getBoundingClientRect().height -
-    28;
-  const rows = Math.min(
-    Math.max(1, Math.floor((availableHeight + gap) / (cardHeight + gap))),
-    Math.max(1, Math.floor(items.length / (columns + 1)))
-  );
+  // 计算不重复多行切分：最多 20 行，每行分配互不重叠的卡片，保证单行宽度足以无缝循环
+  const minPerLane = Math.max(columns + 2, isMobile ? 6 : 8);
+  const maxPerLane = isMobile ? 14 : 18;
+  const maxPossibleRows = Math.max(1, Math.floor(items.length / minPerLane));
+  const totalRows = Math.min(MAX_LANES, maxPossibleRows);
+  const perLane = Math.min(maxPerLane, Math.max(minPerLane, Math.floor(items.length / totalRows)));
 
-  // 窗口只保留有限槽位；随机切换可继续浏览完整候选池
-  const shown = items.slice(0, Math.max(48, rows * (columns + 2)));
-  const groups = Array.from({ length: rows }, () => []);
-  shown.forEach((item, i) => groups[i % rows].push(item));
-
-  for (let i = 0; i < rows; i++) {
-    const lane = lanes[i] || (lanes[i] = createLane(i));
-    lane.node.hidden = false;
-    fillSet(lane.first, groups[i], scope);
-    fillSet(lane.mirror, groups[i], scope, true);
-    animateLane(lane);
+  const totalShown = Math.min(items.length, totalRows * perLane);
+  laneGroups = [];
+  for (let r = 0; r < totalRows; r++) {
+    const slice = items.slice(r * perLane, Math.min(totalShown, (r + 1) * perLane));
+    if (slice.length) laneGroups.push(slice);
   }
 
+  // 首屏先渲染覆盖可视区 + 2 行的数量，后续随页面向下滚动自动追加
+  const visibleRows = Math.max(3, Math.ceil((innerHeight - 110) / (cardHeight + gap)));
+  const initialRows = Math.min(laneGroups.length, Math.max(5, visibleRows + 2));
+  renderLaneRange(0, initialRows);
+
   syncPlayback();
-  return { fixed: false, shown: shown.length };
+  return { fixed: false, shown: totalShown };
 }

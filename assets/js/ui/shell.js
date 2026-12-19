@@ -1,7 +1,7 @@
 /**
  * 公共壳层（Shell）：挂载极简顶栏、设置弹窗、Dialog 滚动锁与单卡聚光光圈追踪
  */
-import { APP_VERSION, FONT_OPTIONS } from '../core/constants.js?v=0.11.5';
+import { APP_VERSION, FONT_OPTIONS } from '../core/constants.js?v=0.11.6';
 
 let spotlightBound = false;
 
@@ -93,8 +93,8 @@ function initCardSpotlight() {
         activeCard.style.setProperty('--sy', (-ny * 7 + 6).toFixed(1) + 'px');
       }
     }
-    // 首页存在流动卡片时持续每帧同步（卡片自己移动时也能实时过渡光圈）
-    if (pointerInside && document.querySelector('.traffic-lane:not([hidden])')) {
+    // 首页存在流动卡片且未进入站内阅读器时持续每帧同步（卡片自己移动时也能实时过渡光圈）
+    if (pointerInside && !document.body.classList.contains('in-reader') && document.querySelector('.traffic-lane:not([hidden])')) {
       rafId = requestAnimationFrame(syncUnderPointer);
     }
   };

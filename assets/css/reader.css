@@ -3,6 +3,11 @@
    ========================================================================== */
 
 .reader-page { background-color: var(--reader-bg); color: var(--reader-text); min-height: 100svh; }
+/* 首页站内零重载阅读视图：打开时瞬间隐藏卡片流与页脚，保持原滚动位置与 DOM 状态 */
+.reader-overlay { position: relative; flex: 1; min-width: 0; }
+body.in-reader #mainContent,
+body.in-reader .site-footer,
+body.in-reader #browseTools { display: none; }
 /* 详情页背景光晕随当前摘句单/双标签色相（--reader-hue-1 / --reader-hue-2）混合呈现 */
 .reader-page::before {
   content: "";
