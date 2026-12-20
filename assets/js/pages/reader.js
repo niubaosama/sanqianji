@@ -2,13 +2,14 @@
  * 独立阅读页业务编排（Standalone Reader Page · 纯摘句版）
  * 支持首帧同步渲染（不等待 IndexedDB 与网络请求），再静默合并本地收录与远端更新。
  */
-import * as Common from '../core/common.js?v=0.11.6';
-import * as Store from '../core/data-store.js?v=0.11.6';
-import { initShell } from '../ui/shell.js?v=0.11.6';
-import { initSelects } from '../ui/selects.js?v=0.11.6';
-import { initSettings, getSettings, toggleTheme, toggleStyle, openSettingsDialog } from '../ui/settings.js?v=0.11.6';
-import { initBackup, refreshBackup } from '../ui/backup.js?v=0.11.6';
-import { createReaderController } from '../ui/reader-view.js?v=0.11.6';
+import * as Common from '../core/common.js?v=0.11.7';
+import * as Store from '../core/data-store.js?v=0.11.7';
+import { initShell } from '../ui/shell.js?v=0.11.7';
+import { initSelects } from '../ui/selects.js?v=0.11.7';
+import { initSettings, getSettings, toggleTheme, toggleStyle, openSettingsDialog } from '../ui/settings.js?v=0.11.7';
+import { initBackup, refreshBackup } from '../ui/backup.js?v=0.11.7';
+import { createReaderController } from '../ui/reader-view.js?v=0.11.7';
+import { initSearch } from '../ui/search.js?v=0.11.7';
 
 const $ = id => document.getElementById(id);
 
@@ -72,7 +73,11 @@ const reader = createReaderController({
   onRetry: () => load()
 });
 
-// 顶栏基础交互
+// 顶栏基础交互与搜索弹窗
+initSearch({
+  getRecords: () => records,
+  onSelect: item => reader.openQuote(item.id, { tag: 'all' })
+});
 document.querySelector('.brand').onclick = event => { event.preventDefault(); returnHome(); };
 $('styleToggle').onclick = event => toggleStyle(event);
 $('themeToggle').onclick = event => toggleTheme(event);

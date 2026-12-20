@@ -26,11 +26,78 @@ body {
   margin: 0;
   color: var(--text);
   background-color: var(--bg);
-  background-image: var(--bg-glow);
-  background-attachment: fixed;
   font: var(--text-weight) var(--fs-base) / 1.6 var(--site-font);
   -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
+}
+/* 独立固定背景层（替代 background-attachment: fixed，保持 165 FPS 合成滚动）：
+   朴素纸墨为远山暖墨 + 宣纸长卷四角微晕；现代留白为冷净极光底 + 极细展墙点阵 */
+body.home-page:not(.in-reader) {
+  background-color: transparent;
+}
+body.home-page:not(.in-reader)::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+  background-image:
+    radial-gradient(ellipse 90% 72% at 50% 42%, transparent 56%, rgba(44, 34, 22, 0.055) 100%),
+    radial-gradient(760px 420px at 14% 88%, rgba(168, 72, 60, 0.045), transparent 72%),
+    var(--bg-glow);
+  transform: translateZ(0);
+}
+html[data-theme="dark"] body.home-page:not(.in-reader)::before {
+  background-image:
+    radial-gradient(ellipse 92% 76% at 50% 44%, transparent 52%, rgba(0, 0, 0, 0.34) 100%),
+    radial-gradient(760px 420px at 14% 88%, rgba(188, 83, 71, 0.06), transparent 72%),
+    var(--bg-glow);
+}
+html[data-style="modern"] body.home-page:not(.in-reader)::before {
+  background-image:
+    radial-gradient(rgba(24, 39, 75, 0.068) 1px, transparent 1px),
+    var(--bg-glow);
+  background-size: 24px 24px, 100% 100%;
+  background-position: 0 0, 0 0;
+}
+html[data-style="modern"][data-theme="dark"] body.home-page:not(.in-reader)::before {
+  background-image:
+    radial-gradient(rgba(148, 179, 226, 0.085) 1px, transparent 1px),
+    var(--bg-glow);
+  background-size: 24px 24px, 100% 100%;
+  background-position: 0 0, 0 0;
+}
+
+/* 现代留白首页专属慢速呼吸天幕流光层（纯 GPU transform 漂移，零重绘、与详情页多色光球形成递进区分） */
+.home-ambient {
+  display: none;
+}
+html[data-style="modern"] body.home-page:not(.in-reader) .home-ambient {
+  display: block;
+  position: fixed;
+  inset: -12% -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(58% 46% at 24% 24%, rgba(147, 197, 253, 0.24), transparent 70%),
+    radial-gradient(52% 44% at 78% 74%, rgba(196, 181, 253, 0.20), transparent 72%),
+    radial-gradient(46% 38% at 76% 18%, rgba(165, 243, 252, 0.16), transparent 68%);
+  will-change: transform;
+  animation: home-aurora-drift 34s ease-in-out infinite alternate;
+}
+html[data-style="modern"][data-theme="dark"] body.home-page:not(.in-reader) .home-ambient {
+  background:
+    radial-gradient(56% 44% at 24% 24%, rgba(59, 130, 246, 0.14), transparent 70%),
+    radial-gradient(50% 42% at 78% 74%, rgba(139, 92, 246, 0.12), transparent 72%),
+    radial-gradient(44% 36% at 76% 18%, rgba(34, 211, 238, 0.09), transparent 68%);
+}
+@keyframes home-aurora-drift {
+  0%   { transform: translate3d(-2%, -1.5%, 0) scale(1); }
+  50%  { transform: translate3d(2.5%, 2%, 0) scale(1.04); }
+  100% { transform: translate3d(-1.5%, 2.5%, 0) scale(0.98); }
+}
+html[data-motion="reduced"] .home-ambient { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .home-ambient { animation: none; }
 }
 
 /* 朴素纸墨画风启用细腻宣纸肌理；现代留白画风保持极致纯净 */
@@ -183,3 +250,27 @@ html[data-style="modern"] .add-btn {
 html[data-theme="dark"] .toast.error {
   color: #ee9b90;
 }
+
+/* 顶部栏实时 FPS 帧率监控胶囊 */
+.fps-meter {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  margin-right: 4px;
+  border-radius: 99px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface-raised) 76%, transparent);
+  color: var(--text);
+  font: 500 11px / 1 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  user-select: none;
+}
+html[data-fps="off"] .fps-meter { display: none; }
+.fps-dot { width: 6px; height: 6px; border-radius: 50%; background: #22c55e; flex-shrink: 0; }
+.fps-meter[data-level="warn"] .fps-dot { background: #f59e0b; }
+.fps-meter[data-level="bad"] .fps-dot { background: #ef4444; }
+.fps-ms { color: var(--muted); font-size: 10.5px; }

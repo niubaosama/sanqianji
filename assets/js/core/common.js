@@ -2,8 +2,8 @@
  * 核心公共工具层（Core Common）
  * 提供 HTML 转义、Toast 提示、偏好读写、无缓存种子数据拉取、筛选排序与点赞管理。
  */
-import { STORAGE_KEYS, TYPE_PLURAL, NETWORK_SOURCE_RE } from './constants.js?v=0.11.6';
-import { merge } from './data-store.js?v=0.11.6';
+import { STORAGE_KEYS, TYPE_PLURAL, NETWORK_SOURCE_RE } from './constants.js?v=0.11.7';
+import { merge } from './data-store.js?v=0.11.7';
 
 let toastTimer;
 let seedPromise;
@@ -89,11 +89,14 @@ export function merged(type, records) {
   const base = getSeedList(type);
   return merge(base, records, type).map(item => ({
     ...item,
-    tags: Array.isArray(item.tags) && item.tags.length ? item.tags : ['其它'],
+    tags: (() => {
+      const cleaned = Array.isArray(item.tags) ? item.tags.filter(t => t && t !== '其它') : [];
+      return cleaned.length ? cleaned : ['生活'];
+    })(),
     ...(type === 'quote'
       ? {
-          kind: item.kind || (/网络|误署|署名待核/.test(item.source || '') || item.author === '佚名' ? 'network' : 'quote'),
-          author: item.author === '佚名' ? '来自网络' : item.author
+          kind: item.kind || (/网络|误署|署名待核/.test(item.source || '') ? 'network' : 'quote'),
+          author: String(item.author || '').trim()
         }
       : {})
   }));
@@ -115,7 +118,7 @@ export function select(type, records, scope = {}) {
   let items = merged(type, records).filter(
     item =>
       (!scope.tag || scope.tag === 'all' || item.tags.includes(scope.tag)) &&
-      (!scope.author || (item.author || '来自网络') === scope.author) &&
+      (!scope.author || (scope.author === '来路不明' ? !(item.author || '').trim() && !cleanSource(item.source) : (item.author || '') === scope.author)) &&
       (!scope.source || item.source === scope.source)
   );
   items.sort((a, b) => (Date.parse(b.createdAt) || 0) - (Date.parse(a.createdAt) || 0));

@@ -3,11 +3,18 @@
  * 负责卡片槽位复用、多行不重复渐进滚动（最多 20 行）、单行按住/拖动暂停、
  * 屏外自动暂停节能（IntersectionObserver）与静态等宽网格切换。
  */
-import { cleanSource, icons, likes, readerUrl } from '../core/common.js?v=0.11.6';
-import { toHTML as keywordsToHTML } from '../core/keywords.js?v=0.11.6';
+import { cleanSource, likes, readerUrl } from '../core/common.js?v=0.11.7';
+import { toHTML as keywordsToHTML } from '../core/keywords.js?v=0.11.7';
 
 const MAX_LANES = 20;
-const BATCH_APPEND_ROWS = 4;
+const BATCH_APPEND_ROWS = 2;
+const GRID_BATCH_SIZE = 36;
+
+// 内联卡片图标 SVG：避免滚动追加新行时调用 lucide.createIcons() 造成主线程阻塞
+const ICON_HEART = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+const ICON_COPY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+const ICON_PENCIL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>';
+const ICON_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
 
 let root = null;
 const lanes = [];
@@ -21,6 +28,10 @@ let slot = 0;
 let current = null;
 let laneGroups = [];
 let renderedRows = 0;
+let gridItems = [];
+let gridRendered = 0;
+let isGridMode = false;
+let appendQueueRaf = 0;
 let observersBound = false;
 let laneVisObserver = null;
 let sentinelObserver = null;
@@ -194,14 +205,14 @@ function createCard() {
     '</div>' +
     '<div class="flow-card-bottom">' +
       '<div class="card-utilities">' +
-        '<button class="flow-likes" type="button"><i data-lucide="heart"></i><span>0</span></button>' +
-        '<button class="card-copy" type="button" aria-label="复制摘句" title="复制完整摘句"><i data-lucide="copy"></i></button>' +
+        '<button class="flow-likes" type="button">' + ICON_HEART + '<span>0</span></button>' +
+        '<button class="card-copy" type="button" aria-label="复制摘句" title="复制完整摘句">' + ICON_COPY + '</button>' +
       '</div>' +
       '<a class="card-read"><strong></strong></a>' +
     '</div>' +
     '<div class="item-actions">' +
-      '<button type="button" data-action="edit" data-type="quote" aria-label="编辑"><i data-lucide="pencil"></i></button>' +
-      '<button class="danger" type="button" data-action="delete" data-type="quote" aria-label="删除"><i data-lucide="trash-2"></i></button>' +
+      '<button type="button" data-action="edit" data-type="quote" aria-label="编辑">' + ICON_PENCIL + '</button>' +
+      '<button class="danger" type="button" data-action="delete" data-type="quote" aria-label="删除">' + ICON_TRASH + '</button>' +
     '</div>';
 
   node.parts = {
@@ -235,10 +246,12 @@ function fillCard(node, item, scope, duplicate) {
     p.tags.children[i].dataset.tagName = tag;
   });
 
+  const author = (item.author || '').trim();
   const source = cleanSource(item.source);
-  p.source.textContent = source;
-  p.source.title = source;
-  p.author.textContent = item.author || '来自网络';
+  // 有作者时右上显出处、右下显作者；无作者有出处时用出处顶替；两者皆无兜底显示“来路不明”
+  p.source.textContent = author ? source : '';
+  p.source.title = author ? source : '';
+  p.author.textContent = author || source || '来路不明';
 
   node.dataset.readerUrl = href;
   node.dataset.itemId = id;
@@ -306,6 +319,7 @@ function createLane(index) {
     baseSpeed: 18 + Math.random() * 22,
     direction: index % 2 === 0 ? 'normal' : 'reverse'
   };
+  node.classList.add('is-in-view');
   node._laneRef = lane;
   track.dataset.lane = String(index);
   bindLaneScrub(lane);
@@ -313,58 +327,116 @@ function createLane(index) {
   return lane;
 }
 
-function animateLane(lane) {
-  const distance = lane.first.getBoundingClientRect().width;
+function animateLane(lane, cardCount) {
+  // 直接按卡片宽与间距计算轨道总长，彻底消除 getBoundingClientRect 引起的强制同步回流
+  const distance = current?.cardWidth && cardCount
+    ? cardCount * (current.cardWidth + current.gap)
+    : lane.first.getBoundingClientRect().width;
   if (!distance) return;
-  const duration = (distance / ((lane.baseSpeed * Number(current.speed)) / 100)) * 1000;
+  const speedVal = (lane.baseSpeed * Number(current.speed)) / 100;
+  const speedKey = speedVal.toFixed(2);
+  const duration = (distance / speedVal) * 1000;
 
-  if (!lane.animation) {
-    lane.animation = lane.track.animate(
-      [{ transform: 'translateX(0)' }, { transform: 'translateX(-' + distance + 'px)' }],
-      { duration, iterations: Infinity, easing: 'linear', direction: lane.direction }
-    );
-    lane.animation.id = 'sanqian-lane-' + lane.track.dataset.lane;
-    lane.animation.currentTime = Math.random() * duration;
-  } else {
-    const matrix = new DOMMatrixReadOnly(getComputedStyle(lane.track).transform);
-    const oldX = matrix.m41;
-    lane.animation.effect.setKeyframes([{ transform: 'translateX(0)' }, { transform: 'translateX(-' + distance + 'px)' }]);
-    lane.animation.effect.updateTiming({ duration });
-    const offset = ((-oldX % distance) + distance) % distance;
-    lane.animation.currentTime = (lane.direction === 'reverse' ? 1 - offset / distance : offset / distance) * duration;
+  // 若轨道距离与速度未变，直接复用现有动画，避免从网格切回卡片流时重建动画导致瞬时闪烁卡顿
+  if (lane.animation && lane.distance === distance && lane.track.dataset.speed === speedKey) {
+    return;
   }
+
+  let initialOffset = Math.random() * duration;
+  if (lane.animation) {
+    const timing = lane.animation.effect?.getTiming?.() || {};
+    const prevDuration = timing.duration || duration;
+    const prevDelay = Number(timing.delay) || 0;
+    const activeTime = (Number(lane.animation.currentTime) || 0) - prevDelay;
+    const progress = prevDuration > 0 ? ((activeTime % prevDuration) + prevDuration) % prevDuration / prevDuration : 0;
+    initialOffset = progress * duration;
+    lane.animation.cancel();
+  }
+
+  // 使用负 delay 让动画首帧即位于目标偏移，零 translateX(0) 闪烁跳动
+  lane.animation = lane.track.animate(
+    [{ transform: 'translateX(0)' }, { transform: 'translateX(-' + distance + 'px)' }],
+    { duration, delay: -initialOffset, iterations: Infinity, easing: 'linear', direction: lane.direction }
+  );
+  lane.animation.id = 'sanqian-lane-' + lane.track.dataset.lane;
   lane.distance = distance;
-  lane.track.dataset.speed = ((lane.baseSpeed * Number(current.speed)) / 100).toFixed(2);
+  lane.track.dataset.speed = speedKey;
 }
 
-// 渲染指定区间内的轨道行（用于首屏与向下滚动按需追加）
+// 渲染单条轨道行
+function renderSingleLane(i) {
+  const lane = lanes[i] || (lanes[i] = createLane(i));
+  lane.node.hidden = false;
+  lane.interacting = false;
+  lane.node.classList.remove('is-holding', 'is-dragging');
+  fillSet(lane.first, laneGroups[i], current.scope);
+  fillSet(lane.mirror, laneGroups[i], current.scope, true);
+  animateLane(lane, laneGroups[i].length);
+  syncLanePlayback(lane);
+}
+
+// 渲染指定区间内的轨道行（内联 SVG 无需扫描全页 Lucide，无强制回流）
 function renderLaneRange(fromIndex, toIndex) {
-  let createdAny = false;
   for (let i = fromIndex; i < toIndex; i++) {
-    const lane = lanes[i] || (lanes[i] = createLane(i));
-    lane.node.hidden = false;
-    lane.interacting = false;
-    lane.node.classList.remove('is-holding', 'is-dragging');
-    const c1 = fillSet(lane.first, laneGroups[i], current.scope);
-    const c2 = fillSet(lane.mirror, laneGroups[i], current.scope, true);
-    if (c1 || c2) createdAny = true;
-    animateLane(lane);
-    syncLanePlayback(lane);
+    renderSingleLane(i);
   }
   renderedRows = Math.max(renderedRows, toIndex);
   sentinel.hidden = renderedRows >= laneGroups.length;
-  if (createdAny) icons();
 }
 
+// 分帧逐行追加（每帧仅建 1 行），追加完若哨兵仍在视口预加载区内则自动继续，直到滚出或达 20 行上限
 function appendMoreLanes(count = BATCH_APPEND_ROWS) {
   if (!current || renderedRows >= laneGroups.length) {
     sentinel.hidden = true;
     return;
   }
-  const nextEnd = Math.min(laneGroups.length, renderedRows + count);
-  renderLaneRange(renderedRows, nextEnd);
+  let remaining = Math.min(count, laneGroups.length - renderedRows);
+  if (appendQueueRaf) return;
+  const step = () => {
+    appendQueueRaf = 0;
+    if (!current || renderedRows >= laneGroups.length) {
+      sentinel.hidden = true;
+      return;
+    }
+    renderSingleLane(renderedRows);
+    renderedRows++;
+    remaining--;
+    sentinel.hidden = renderedRows >= laneGroups.length;
+    if (renderedRows < laneGroups.length) {
+      if (remaining > 0 || sentinel.getBoundingClientRect().top <= innerHeight + 700) {
+        appendQueueRaf = requestAnimationFrame(step);
+      }
+    }
+  };
+  appendQueueRaf = requestAnimationFrame(step);
 }
 
+// 静态网格增量追加（只创建/填充新增卡片，绝不重写已有卡片，触底自动懒加载）
+function appendMoreGrid(count = GRID_BATCH_SIZE) {
+  if (!current || !isGridMode || gridRendered >= gridItems.length) {
+    sentinel.hidden = true;
+    return;
+  }
+  const nextEnd = Math.min(gridItems.length, gridRendered + count);
+  while (grid.children.length < nextEnd) {
+    grid.appendChild(createCard());
+  }
+  for (let i = gridRendered; i < nextEnd; i++) {
+    fillCard(grid.children[i], gridItems[i], current.scope, false);
+  }
+  gridRendered = nextEnd;
+  sentinel.hidden = gridRendered >= gridItems.length;
+}
+
+// 统一触底续载入口（同时支持流动长廊分帧追加与静态网格自动懒加载）
+function triggerSentinelLoad() {
+  if (!current || !root || root.hidden || document.body.classList.contains('in-reader')) return;
+  if (isGridMode) {
+    if (gridRendered < gridItems.length) appendMoreGrid(GRID_BATCH_SIZE);
+  } else if (renderedRows < laneGroups.length) {
+    appendMoreLanes(BATCH_APPEND_ROWS);
+  }
+}
 export function syncPlayback() {
   if (!root) return;
   lanes.forEach(syncLanePlayback);
@@ -385,25 +457,35 @@ export function initTraffic() {
       }
     }, true);
 
-    // 屏外轨道自动暂停动画，滚入视口再恢复，确保 20 行丝滑低耗
+    // 向下滚动提前 700px 静默续载（IntersectionObserver + passive scroll 双保险，流动长廊与静态网格共用）
+    const checkNeedMore = () => {
+      if (!current || !root || root.hidden || document.body.classList.contains('in-reader')) return;
+      if (sentinel.hidden) return;
+      if (sentinel.getBoundingClientRect().top <= innerHeight + 700) {
+        triggerSentinelLoad();
+      }
+    };
+
     if ('IntersectionObserver' in window) {
       laneVisObserver = new IntersectionObserver(entries => {
         entries.forEach(entry => {
           const lane = entry.target._laneRef;
           if (!lane) return;
           lane.inView = entry.isIntersecting;
+          lane.node.classList.toggle('is-in-view', entry.isIntersecting);
           syncLanePlayback(lane);
         });
-      }, { rootMargin: '160px 0px' });
+      }, { rootMargin: '500px 0px' });
 
-      // 向下滚动接近底部时自动追加下一批不重复卡片行（最多 20 行）
       sentinelObserver = new IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting)) {
-          appendMoreLanes(BATCH_APPEND_ROWS);
+          triggerSentinelLoad();
         }
-      }, { rootMargin: '420px 0px' });
+      }, { rootMargin: '700px 0px' });
       sentinelObserver.observe(sentinel);
     }
+
+    window.addEventListener('scroll', checkNeedMore, { passive: true });
 
     new MutationObserver(syncPlayback).observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
     new MutationObserver(syncPlayback).observe(document.body, {
@@ -416,22 +498,29 @@ export function initTraffic() {
 
 export function renderTrafficStage(items, { scope, speed, limit }) {
   if (!root) initTraffic();
-  current = { scope, speed, likes: likes() };
-  root.hidden = false;
-
+  if (appendQueueRaf) {
+    cancelAnimationFrame(appendQueueRaf);
+    appendQueueRaf = 0;
+  }
   const isMobile = innerWidth <= 640;
   const gap = isMobile ? 10 : 14;
   const cardHeight = isMobile ? 164 : 172;
   const width = Math.min(396, isMobile ? Math.min(320, innerWidth - 28) : innerWidth - 32);
+  current = { scope, speed, likes: likes(), cardWidth: width, gap };
+  root.hidden = false;
   const availableWidth = Math.max(1, root.clientWidth - (isMobile ? 28 : 32));
   const columns = Math.max(1, Math.floor((availableWidth + gap) / (width + gap)));
   const fixed = limit != null || items.length <= Math.max(3, columns);
 
   root.style.setProperty('--card-width', width + 'px');
   root.style.setProperty('--grid-columns', columns);
-  root.className = 'traffic-stage' + (fixed ? ' quote-grid' : '') + (!items.length ? ' empty' : '');
+  root.classList.toggle('quote-grid', fixed);
+  root.classList.toggle('empty', !items.length);
   root.hidden = !items.length;
   grid.hidden = !fixed;
+  isGridMode = fixed;
+  gridItems = [];
+  gridRendered = 0;
   sentinel.hidden = true;
   laneGroups = [];
   renderedRows = 0;
@@ -447,15 +536,18 @@ export function renderTrafficStage(items, { scope, speed, limit }) {
   }
 
   if (fixed) {
-    const shown = limit == null ? items : items.slice(0, limit);
-    fillSet(grid, shown, scope);
+    gridItems = items;
+    const initialCount = Math.min(items.length, GRID_BATCH_SIZE);
+    fillSet(grid, items.slice(0, initialCount), scope);
+    gridRendered = initialCount;
+    sentinel.hidden = gridRendered >= gridItems.length;
     syncPlayback();
-    return { fixed: true, shown: shown.length };
+    return { fixed: true, shown: gridRendered };
   }
 
-  // 计算不重复多行切分：最多 20 行，每行分配互不重叠的卡片，保证单行宽度足以无缝循环
-  const minPerLane = Math.max(columns + 2, isMobile ? 6 : 8);
-  const maxPerLane = isMobile ? 14 : 18;
+  // 计算不重复多行切分：最多 20 行，单行 6-8 张不重复卡片（宽约 6500px，视野内零重复且显存占用极低）
+  const minPerLane = Math.max(columns + 2, isMobile ? 5 : 6);
+  const maxPerLane = isMobile ? 6 : 8;
   const maxPossibleRows = Math.max(1, Math.floor(items.length / minPerLane));
   const totalRows = Math.min(MAX_LANES, maxPossibleRows);
   const perLane = Math.min(maxPerLane, Math.max(minPerLane, Math.floor(items.length / totalRows)));

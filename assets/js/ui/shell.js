@@ -1,7 +1,7 @@
 /**
  * 公共壳层（Shell）：挂载极简顶栏、设置弹窗、Dialog 滚动锁与单卡聚光光圈追踪
  */
-import { APP_VERSION, FONT_OPTIONS } from '../core/constants.js?v=0.11.6';
+import { APP_VERSION, FONT_OPTIONS } from '../core/constants.js?v=0.11.7';
 
 let spotlightBound = false;
 
@@ -57,6 +57,9 @@ function initCardSpotlight() {
   let pointerInside = false;
   let activeCard = null;
   let rafId = 0;
+  let scrolling = false;
+  let scrollTimer = 0;
+  let lastAutoSync = 0;
 
   const clearHover = () => {
     if (activeCard) {
@@ -65,12 +68,21 @@ function initCardSpotlight() {
     }
   };
 
-  const syncUnderPointer = () => {
+  const syncUnderPointer = (now = performance.now(), fromMove = false) => {
     rafId = 0;
-    if (!pointerInside || document.hidden || document.querySelector('dialog[open]')) {
+    if (!pointerInside || scrolling || document.hidden || document.querySelector('dialog[open]')) {
       clearHover();
       return;
     }
+    // 鼠标静止时的卡片流动追踪降频到 ~20fps，避免与页面滚动抢占主线程
+    if (!fromMove && now - lastAutoSync < 48) {
+      if (!document.body.classList.contains('in-reader') && document.querySelector('.traffic-lane.is-in-view:not([hidden])')) {
+        rafId = requestAnimationFrame(t => syncUnderPointer(t, false));
+      }
+      return;
+    }
+    lastAutoSync = now;
+
     const el = document.elementFromPoint(mouseX, mouseY);
     const target = el?.closest?.('.flow-card, .reader-content') || null;
     if (target !== activeCard) {
@@ -93,14 +105,14 @@ function initCardSpotlight() {
         activeCard.style.setProperty('--sy', (-ny * 7 + 6).toFixed(1) + 'px');
       }
     }
-    // 首页存在流动卡片且未进入站内阅读器时持续每帧同步（卡片自己移动时也能实时过渡光圈）
-    if (pointerInside && !document.body.classList.contains('in-reader') && document.querySelector('.traffic-lane:not([hidden])')) {
-      rafId = requestAnimationFrame(syncUnderPointer);
+    // 首页存在流动卡片且未进入站内阅读器时持续同步（卡片自己移动时也能实时过渡光圈）
+    if (pointerInside && !scrolling && !document.body.classList.contains('in-reader') && document.querySelector('.traffic-lane.is-in-view:not([hidden])')) {
+      rafId = requestAnimationFrame(t => syncUnderPointer(t, false));
     }
   };
 
-  const schedule = () => {
-    if (!rafId) rafId = requestAnimationFrame(syncUnderPointer);
+  const schedule = (fromMove = false) => {
+    if (!rafId) rafId = requestAnimationFrame(t => syncUnderPointer(t, fromMove));
   };
 
   window.addEventListener('pointermove', event => {
@@ -108,7 +120,18 @@ function initCardSpotlight() {
     mouseX = event.clientX;
     mouseY = event.clientY;
     pointerInside = true;
-    schedule();
+    schedule(true);
+  }, { passive: true });
+
+  // 纵向滚动期间暂停 elementFromPoint 命中检测，消除滚动掉帧
+  window.addEventListener('scroll', () => {
+    scrolling = true;
+    clearHover();
+    clearTimeout(scrollTimer);
+    scrollTimer = setTimeout(() => {
+      scrolling = false;
+      if (pointerInside) schedule(true);
+    }, 150);
   }, { passive: true });
 
   document.addEventListener('pointerleave', () => {
@@ -132,6 +155,8 @@ export function initShell() {
       '<span class="brand-name">叁仟雧</span>' +
       '<small class="brand-version">v' + APP_VERSION + '</small></a>' +
       '<div class="top-actions">' +
+      '<span class="fps-meter" id="fpsMeter" aria-hidden="true"><i class="fps-dot"></i><span class="fps-val">-- FPS</span><small class="fps-ms"></small></span>' +
+      '<button class="icon-btn" id="searchToggle" type="button" aria-label="搜索摘句" title="搜索摘句（/）"><i data-lucide="search"></i></button>' +
       '<button class="icon-btn style-toggle" id="styleToggle" type="button" aria-label="切换界面画风" title="切换画风：朴素 / 现代"><i data-lucide="sparkles"></i></button>' +
       '<button class="icon-btn" id="themeToggle" type="button" aria-label="切换明暗模式" title="切换明暗模式"><i data-lucide="moon"></i></button>' +
       '<button class="icon-btn" id="settingsToggle" type="button" aria-label="设置" title="设置"><i data-lucide="settings-2"></i></button>' +
@@ -170,6 +195,9 @@ export function initShell() {
       renderRange('spotlightSize', '光圈半径', '调整聚光光圈的扩散直径（120px - 360px）', 120, 360, 10, 'px') +
       renderRange('spotlightAlpha', '光圈强度', '调整光圈透明度（2% - 30%）', 2, 30, 1, '%') +
       renderRange('spotlightFeather', '光圈羽化', '调整光圈边缘柔和衰减比例（40% - 90%）', 40, 90, 5, '%') +
+      '<h3 class="settings-group-title">性能与重置</h3>' +
+      renderToggle('showFps', '实时帧率（FPS）', '在顶部栏显示实时帧率与帧耗时，方便排查流畅度') +
+      '<div class="settings-reset-bar"><button type="button" class="quiet-btn" id="resetAllSettings">恢复全部默认设置</button></div>' +
       '</section>' +
       '<section id="panel-data" role="tabpanel" aria-labelledby="tab-data" hidden>' +
       renderToggle('editMode', '编辑模式', '显示编辑与删除操作，删除后直接移除') +
@@ -197,4 +225,64 @@ export function initShell() {
   }
 
   initCardSpotlight();
+  initFpsMeter();
+}
+
+// 轻量实时 FPS / 帧耗时指示器（仅在 data-fps="on" 且页面可见时运行，每 400ms 更新一次文本）
+let fpsBound = false;
+function initFpsMeter() {
+  if (fpsBound) return;
+  fpsBound = true;
+
+  const badge = document.getElementById('fpsMeter');
+  if (!badge) return;
+
+  const valEl = badge.querySelector('.fps-val');
+  const msEl = badge.querySelector('.fps-ms');
+  let frames = 0;
+  let lastSample = performance.now();
+  let lastFrame = lastSample;
+  let worstMs = 0;
+  let rafId = 0;
+
+  const isEnabled = () => document.documentElement.dataset.fps !== 'off' && !document.hidden;
+
+  const loop = now => {
+    rafId = 0;
+    if (!isEnabled()) return;
+    frames++;
+    const dt = now - lastFrame;
+    lastFrame = now;
+    if (dt > worstMs && dt < 500) worstMs = dt;
+
+    const elapsed = now - lastSample;
+    if (elapsed >= 400) {
+      const fps = Math.round((frames * 1000) / elapsed);
+      const avgMs = (elapsed / Math.max(1, frames)).toFixed(1);
+      valEl.textContent = fps + ' FPS';
+      msEl.textContent = avgMs + 'ms';
+      badge.dataset.level = fps >= 50 ? 'good' : fps >= 30 ? 'warn' : 'bad';
+      frames = 0;
+      worstMs = 0;
+      lastSample = now;
+    }
+    rafId = requestAnimationFrame(loop);
+  };
+
+  const sync = () => {
+    if (isEnabled()) {
+      if (!rafId) {
+        frames = 0;
+        lastSample = lastFrame = performance.now();
+        rafId = requestAnimationFrame(loop);
+      }
+    } else if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ['data-fps'] });
+  document.addEventListener('visibilitychange', sync);
+  sync();
 }

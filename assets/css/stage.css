@@ -10,17 +10,48 @@
   overflow-x: clip;
   overflow-y: visible;
   padding: 16px 0 20px;
+  transition: opacity 0.18s var(--ease);
 }
-.traffic-stage:not(.quote-grid) {
-  mask-image: linear-gradient(90deg, transparent 0, #000 clamp(20px, 4vw, 68px), #000 calc(100% - clamp(20px, 4vw, 68px)), transparent 100%);
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 clamp(20px, 4vw, 68px), #000 calc(100% - clamp(20px, 4vw, 68px)), transparent 100%);
+.traffic-stage.is-stage-swap {
+  opacity: 0;
+  transition: none;
 }
-.traffic-lane { overflow-x: clip; overflow-y: visible; display: flex; touch-action: pan-y; cursor: grab; }
+/* 用轻量的左右固定边缘渐隐条替代整块 3700px 容器的 mask-image，避免每帧巨型蒙版合成卡顿 */
+body.home-page:not(.in-reader) .traffic-stage:not(.quote-grid)::before,
+body.home-page:not(.in-reader) .traffic-stage:not(.quote-grid)::after {
+  content: "";
+  position: fixed;
+  top: var(--topbar-h, 86px);
+  bottom: 0;
+  width: clamp(18px, 3.6vw, 52px);
+  pointer-events: none;
+  z-index: 12;
+}
+body.home-page:not(.in-reader) .traffic-stage:not(.quote-grid)::before {
+  left: 0;
+  background: linear-gradient(90deg, var(--bg) 0%, transparent 100%);
+}
+body.home-page:not(.in-reader) .traffic-stage:not(.quote-grid)::after {
+  right: 0;
+  background: linear-gradient(270deg, var(--bg) 0%, transparent 100%);
+}
+.traffic-lane {
+  overflow-x: clip;
+  overflow-y: visible;
+  display: flex;
+  height: 172px;
+  touch-action: pan-y;
+  cursor: grab;
+  contain: strict;
+}
 .traffic-lane.is-holding,
 .traffic-lane.is-dragging { cursor: grabbing; }
 .traffic-sentinel { height: 1px; width: 100%; pointer-events: none; }
 .lane-track, .lane-set { display: flex; flex-shrink: 0; gap: var(--flow-gap); }
-.lane-track { width: max-content; will-change: transform; gap: 0; }
+.lane-track { width: max-content; gap: 0; }
+/* 仅视口及前后 500px 预载区内的轨道持有 GPU 合成层，更远屏外行直接隐藏释放显存（适配无限流） */
+.traffic-lane.is-in-view .lane-track { will-change: transform; }
+.traffic-lane:not(.is-in-view) .lane-track { visibility: hidden; }
 .lane-set { padding-right: var(--flow-gap); }
 
 /* 纯净摘句卡片：无左侧彩条、整卡点击直达详情、单卡精致聚光光圈（无上下跳动感） */
@@ -37,10 +68,12 @@
   background: var(--surface-raised);
   box-shadow: var(--shadow-card);
   overflow: hidden;
+  contain: layout style paint;
+  text-rendering: optimizeSpeed;
   cursor: pointer;
   user-select: none;
   -webkit-user-select: none;
-  transition: border-color 0.26s var(--ease), box-shadow 0.26s var(--ease), background-color 0.26s var(--ease);
+  transition: border-color 0.24s var(--ease), box-shadow 0.24s var(--ease), background-color 0.24s var(--ease);
 }
 
 /* 精致单卡聚光光圈（由 rAF 实时追踪鼠标下的卡片，卡片移走光圈自然淡出） */
@@ -80,11 +113,47 @@ html[data-spotlight="off"] .flow-card::after {
   display: none;
 }
 
-/* 现代留白画风下的毛玻璃卡片质感 */
+/* 朴素纸墨画风：书卷微方润角 + 透明细框矿物点标签（与详情页点赞按钮视觉同源，清晰克制） */
+html[data-style="classic"] .flow-card {
+  border-radius: 10px;
+}
+html[data-style="classic"] .flow-tags span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 7px;
+  padding: 2px 8px 2px 7px;
+  background: transparent;
+  color: color-mix(in srgb, var(--text) 78%, var(--muted));
+  border: 1px solid var(--line-strong);
+}
+html[data-style="classic"] .flow-tags span::before {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: hsl(var(--tag-hue) 44% 48%);
+  flex-shrink: 0;
+}
+html[data-style="classic"][data-theme="dark"] .flow-tags span {
+  background: transparent;
+  color: color-mix(in srgb, var(--text) 82%, var(--muted));
+  border-color: var(--line-strong);
+}
+html[data-style="classic"][data-theme="dark"] .flow-tags span::before {
+  background: hsl(var(--tag-hue) 48% 64%);
+}
+/* 现代留白画风下的轻透卡片质感（去掉逐卡 backdrop-filter，20 行及无限流滚动更丝滑） */
 html[data-style="modern"] .flow-card {
   border-radius: 18px;
-  backdrop-filter: blur(18px) saturate(1.25);
-  -webkit-backdrop-filter: blur(18px) saturate(1.25);
+  background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    0 6px 20px -6px rgba(24, 39, 75, 0.075),
+    0 1px 2px rgba(24, 39, 75, 0.035);
+}
+html[data-style="modern"][data-theme="dark"] .flow-card {
+  background: color-mix(in srgb, var(--surface-raised) 88%, transparent);
 }
 html[data-style="modern"] .flow-card.is-hovered {
   border-color: color-mix(in srgb, var(--accent) 34%, var(--line-strong));
@@ -164,7 +233,7 @@ html[data-style="modern"][data-theme="dark"] :is(.flow-tags span, .reader-tag-li
 .flow-card-bottom strong { color: var(--muted); font-size: var(--fs-sm); font-weight: var(--text-weight); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .card-read:hover strong { color: var(--text); }
 .card-utilities { display: flex; align-items: center; gap: 3px; flex-shrink: 0; position: relative; z-index: 2; }
-.card-copy { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--soft); }
+.card-copy { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 0; border-radius: 7px; background: transparent; color: var(--soft); cursor: pointer; }
 .card-copy:hover { color: var(--text); background: var(--surface-soft); }
 .card-copy svg { width: 14px; height: 14px; }
 .card-copy.is-copied { color: #2f9e66 !important; background: rgba(47, 158, 102, 0.12); }
@@ -184,6 +253,7 @@ html[data-style="modern"][data-theme="dark"] :is(.flow-tags span, .reader-tag-li
   font-size: var(--fs-xs);
   line-height: 1;
   padding: 0 5px;
+  cursor: pointer;
 }
 .flow-likes:hover { color: #c56868; background: color-mix(in srgb, #c56868 10%, transparent); }
 .flow-likes svg { width: 14px; height: 14px; display: block; }

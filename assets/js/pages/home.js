@@ -2,21 +2,28 @@
  * 首页业务编排（Home Page · 纯摘句版）
  * 统一串联 Shell、Selects、Settings、Backup、Composer 与 Traffic 流动长廊。
  */
-import { STORAGE_KEYS } from '../core/constants.js?v=0.11.6';
-import * as Common from '../core/common.js?v=0.11.6';
-import * as Store from '../core/data-store.js?v=0.11.6';
-import { initShell } from '../ui/shell.js?v=0.11.6';
-import { initSelects } from '../ui/selects.js?v=0.11.6';
-import { initSettings, getSettings, toggleTheme, toggleStyle, openSettingsDialog } from '../ui/settings.js?v=0.11.6';
-import { initBackup, refreshBackup } from '../ui/backup.js?v=0.11.6';
-import { initComposer, openComposer } from '../ui/composer.js?v=0.11.6';
-import { createReaderController } from '../ui/reader-view.js?v=0.11.6';
-import { initTraffic, renderTrafficStage, syncPlayback } from './traffic.js?v=0.11.6';
+import { STORAGE_KEYS } from '../core/constants.js?v=0.11.7';
+import * as Common from '../core/common.js?v=0.11.7';
+import * as Store from '../core/data-store.js?v=0.11.7';
+import { initShell } from '../ui/shell.js?v=0.11.7';
+import { initSelects } from '../ui/selects.js?v=0.11.7';
+import { initSettings, getSettings, toggleTheme, toggleStyle, openSettingsDialog } from '../ui/settings.js?v=0.11.7';
+import { initBackup, refreshBackup } from '../ui/backup.js?v=0.11.7';
+import { initComposer, openComposer } from '../ui/composer.js?v=0.11.7';
+import { createReaderController } from '../ui/reader-view.js?v=0.11.7';
+import { initSearch } from '../ui/search.js?v=0.11.7';
+import { initTraffic, renderTrafficStage, syncPlayback } from './traffic.js?v=0.11.7';
 
 const $ = id => document.getElementById(id);
 const $$ = selector => [...document.querySelectorAll(selector)];
 
 // 1. 初始化公共壳层与 UI 模块
+const initialNavType = performance.getEntriesByType('navigation')[0]?.type;
+if ('scrollRestoration' in history && initialNavType !== 'back_forward') {
+  history.scrollRestoration = 'manual';
+  scrollTo({ top: 0, behavior: 'instant' });
+}
+
 initShell();
 initSelects();
 initSettings({ onOpenDataTab: refreshBackup });
@@ -145,7 +152,19 @@ function renderTraffic() {
     $('toggleLayout').innerHTML = '<i data-lucide="' + glyph + '"></i>';
     $('toggleLayout').dataset.icon = glyph;
   }
-  $('quoteMoreWrap').hidden = !staticView || result.shown >= all.length;
+  // 静态网格已升级为触底自动懒加载，不再展示手动“加载更多摘句”按钮
+  $('quoteMoreWrap').hidden = true;
+}
+
+// 切换布局或点击随机时平滑过渡：先归位顶部避免高度塌缩跳屏，再轻柔淡入
+function swapStageSmooth(action) {
+  const stage = $('trafficStage');
+  if (scrollY > 0) scrollTo({ top: 0, behavior: 'instant' });
+  stage.classList.add('is-stage-swap');
+  action();
+  requestAnimationFrame(() => {
+    requestAnimationFrame(() => stage.classList.remove('is-stage-swap'));
+  });
 }
 
 function render() {
@@ -282,7 +301,12 @@ if (brandLink) {
   });
 }
 
-// 3. 绑定收录弹窗与交互事件
+// 3. 绑定搜索弹窗、收录弹窗与交互事件
+initSearch({
+  getRecords: () => state.records,
+  onSelect: item => openInlineReader(item.id, { tag: 'all' })
+});
+
 initComposer({
   records: () => state.records,
   find: (_, id) => findQuote(id),
@@ -307,16 +331,13 @@ $('quoteTags').onclick = event => {
   state.tag = button.dataset.tag;
   state.seed = Date.now();
   state.randomized = true;
-  state.quoteLimit = 48;
-  render();
+  swapStageSmooth(() => render());
 };
 
 $('shuffleButton').onclick = () => {
   state.seed = Date.now();
   state.randomized = true;
-  state.quoteLimit = 48;
-  renderTraffic();
-  Common.icons();
+  swapStageSmooth(() => renderTraffic());
 };
 
 $('pauseFlow').onclick = () => {
@@ -334,7 +355,10 @@ $('toggleLayout').onclick = () => {
     const value = state.layout === 'grid' ? 'flow' : 'grid';
     Common.writePref(STORAGE_KEYS.browseLayout, value);
     state.layout = value;
-    render();
+    swapStageSmooth(() => {
+      renderTraffic();
+      Common.icons();
+    });
   } catch (err) {
     Common.toast(Common.errorMessage(err), true);
   }
@@ -428,6 +452,9 @@ document.addEventListener('click', event => {
     return;
   }
 
+  // 点击点赞/复制缓冲区空白处时直接拦截，避免误触打开详情页
+  if (event.target.closest('.card-utilities')) return;
+
   const card = event.target.closest('[data-reader-url]');
   if (card && !event.target.closest('button,a')) {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) {
@@ -520,7 +547,11 @@ window.addEventListener('pageshow', event => {
       const item = findQuote(id);
       if (item) await openComposer(item);
     }
-    if (homeState?.scrollY) requestAnimationFrame(() => scrollTo(0, homeState.scrollY));
+    if (initialNavType === 'back_forward' && homeState?.scrollY) {
+      requestAnimationFrame(() => scrollTo(0, homeState.scrollY));
+    } else if (scrollY > 0) {
+      scrollTo({ top: 0, behavior: 'instant' });
+    }
     if (params.has('compose') || params.has('edit') || params.has('draft')) {
       history.replaceState(history.state, '', './index.html');
     }

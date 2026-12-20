@@ -2,18 +2,18 @@
  * 全站外观与阅读偏好管理（Settings）
  * 支持明暗主题 × 画风主题（朴素纸墨 / 现代留白）正交组合并持久化保存。
  */
-import { STORAGE_KEYS, GOOGLE_FONT_FAMILIES } from '../core/constants.js?v=0.11.6';
-import { readPref, writePref, toast, errorMessage, icons, reducedMotion } from '../core/common.js?v=0.11.6';
-import { openDialog, closeDialog } from './shell.js?v=0.11.6';
-import { syncSelects, closeSelects } from './selects.js?v=0.11.6';
+import { STORAGE_KEYS, GOOGLE_FONT_FAMILIES } from '../core/constants.js?v=0.11.7';
+import { readPref, writePref, toast, errorMessage, icons, reducedMotion } from '../core/common.js?v=0.11.7';
+import { openDialog, closeDialog } from './shell.js?v=0.11.7';
+import { syncSelects, closeSelects } from './selects.js?v=0.11.7';
 
 const DEFAULTS = {
-  style: 'classic',
+  style: 'modern',
   theme: 'system',
   textSize: 'standard',
   textWeight: 'normal',
-  siteFont: 'default',
-  keywordLine: true,
+  siteFont: 'wenkai',
+  keywordLine: false,
   keywordThickness: 'standard',
   cardSpeed: '100',
   motion: 'standard',
@@ -23,6 +23,7 @@ const DEFAULTS = {
   spotlightSize: 200,
   spotlightAlpha: 9,
   spotlightFeather: 70,
+  showFps: true,
   editMode: false
 };
 
@@ -127,6 +128,7 @@ export function applySettings() {
     keywordThickness: state.keywordThickness,
     motion: state.motion,
     spotlight: state.spotlightEnabled ? 'on' : 'off',
+    fps: state.showFps ? 'on' : 'off',
     editMode: state.editMode ? 'on' : 'off'
   });
 
@@ -264,6 +266,22 @@ export function resetSpotlightDefaults() {
   return true;
 }
 
+export function resetAllSettings() {
+  const next = { ...DEFAULTS };
+  try {
+    writePref(STORAGE_KEYS.settings, JSON.stringify(next));
+    localStorage.removeItem(STORAGE_KEYS.legacyTheme);
+  } catch (err) {
+    toast(errorMessage(err), true);
+    return false;
+  }
+  state = next;
+  applySettings();
+  emit('reload');
+  toast('已恢复全部默认设置');
+  return true;
+}
+
 export function toggleTheme(event) {
   return runCircularTransition(() => setSetting('theme', resolvedTheme() === 'dark' ? 'light' : 'dark'), event);
 }
@@ -323,8 +341,12 @@ export function initSettings({ onOpenDataTab } = {}) {
   });
 
   dialog.querySelector('[data-settings-close]').onclick = () => closeDialog(dialog);
+  dialog.addEventListener('cancel', event => { event.preventDefault(); closeDialog(dialog); });
+  dialog.onclick = event => { if (event.target === dialog) closeDialog(dialog); };
   const resetSpotlightBtn = dialog.querySelector('#resetSpotlight');
   if (resetSpotlightBtn) resetSpotlightBtn.onclick = resetSpotlightDefaults;
+  const resetAllBtn = dialog.querySelector('#resetAllSettings');
+  if (resetAllBtn) resetAllBtn.onclick = resetAllSettings;
 
   dialog.querySelectorAll('[data-settings-tab]').forEach(button => {
     button.onclick = () => showTab(button.dataset.settingsTab);

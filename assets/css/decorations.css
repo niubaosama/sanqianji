@@ -32,7 +32,6 @@ html[data-keyword-line="off"] .keyword-highlight { background-image: none; }
 :is(.flow-tags span, .reader-tag-link)[data-tag-name="文学"] { --tag-hue: 170; }
 :is(.flow-tags span, .reader-tag-link)[data-tag-name="时间"] { --tag-hue: 100; }
 :is(.flow-tags span, .reader-tag-link)[data-tag-name="幽默"] { --tag-hue: 335; }
-:is(.flow-tags span, .reader-tag-link)[data-tag-name="其它"] { --tag-hue: 210; }
 
 /* ==========================================================================
    平板端适配（<= 900px）
@@ -71,12 +70,9 @@ html[data-keyword-line="off"] .keyword-highlight { background-image: none; }
   .filter-chip { height: 30px; padding: 2px 10px; font-size: 13px; }
   .filter-chip small { font-size: 11px; }
 
-  /* 首页摘句舞台与卡片 */
+  /* 首页摘句舞台与卡片（移动端同样不使用整容器 mask-image，保证 20 行丝滑） */
   .traffic-stage { --flow-gap: 10px; padding: 12px 0 14px; }
-  .traffic-stage:not(.quote-grid) {
-    mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
-    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 14px, #000 calc(100% - 14px), transparent 100%);
-  }
+  .traffic-lane { height: 164px; }
   .flow-card {
     height: 164px;
     border-radius: 14px;
@@ -91,7 +87,9 @@ html[data-keyword-line="off"] .keyword-highlight { background-image: none; }
   .flow-card-bottom { padding: 0 14px 8px; }
   .quote-grid { padding: 12px 14px 22px; }
   .site-footer { padding: 16px 16px calc(18px + env(safe-area-inset-bottom, 0px)); }
-  .site-motto { font-size: 12px; line-height: 1.75; }
+  .site-motto { font-size: 12px; line-height: 1.85; }
+  /* 手机端按语义三行对称断行，避免“归之所。”孤字掉行 */
+  .motto-seg { display: block; }
   .motto-tail { display: block; margin-top: 2px; }
 
   /* 弹窗与表单（移动端抽屉感大宽度 + 防 iOS 输入缩放） */
@@ -121,13 +119,15 @@ html[data-keyword-line="off"] .keyword-highlight { background-image: none; }
     padding: 22px 16px calc(108px + env(safe-area-inset-bottom, 0px));
     min-height: calc(100svh - 130px);
   }
-  .reader-content { padding: 18px 2px 12px; }
+  .reader-content { padding: 44px 2px 12px; }
   html[data-style="modern"] .reader-content {
-    padding: 40px 18px 18px;
+    padding: 48px 18px 18px;
     border-radius: 18px;
   }
-  .reader-content::before { font-size: 62px; top: -24px; left: 2px; }
+  .reader-content::before { font-size: 56px; top: -6px; left: 2px; }
   html[data-style="modern"] .reader-content::before { font-size: 46px; top: 8px; left: 16px; }
+  html[data-style="classic"] .reader-note-wrap { top: 4px; right: 0; }
+  html[data-style="modern"] .reader-note-wrap { top: 12px; right: 14px; }
   .reader-content blockquote { font-size: 24px; line-height: 1.66; letter-spacing: 0; }
   html[data-style="modern"] .reader-content blockquote { font-size: 23px; }
   .reader-content.is-long blockquote { font-size: 20px; }
@@ -161,7 +161,8 @@ html[data-keyword-line="off"] .keyword-highlight { background-image: none; }
     gap: 4px;
     border-radius: 18px;
   }
-  .reader-dock > button { width: 48px; height: 44px; border-radius: 13px; }
+  .reader-dock > button { width: 52px; height: 42px; border-radius: 99px; }
+  html[data-style="classic"] .reader-dock > button { border-radius: 9px; }
 
   .reader-quick-panel { max-height: 80dvh; }
   .reader-quick-panel header { padding: 16px; }

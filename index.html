@@ -1,14 +1,14 @@
 <!doctype html>
-<html lang="zh-CN" data-theme="light" data-style="classic">
+<html lang="zh-CN" data-theme="light" data-style="modern" data-site-font="wenkai" data-keyword-line="off">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <meta name="theme-color" content="#f3f0e8" />
+  <meta name="theme-color" content="#fbfdff" />
   <title>叁仟雧</title>
   <meta name="description" content="叁仟雧：叁为万物肇始，仟喻山海万千；雧者，群鸟栖木，万物汇归之所。" />
   <script>
     (() => {
-      let s = 'system', st = 'classic';
+      let s = 'system', st = 'modern';
       try {
         const cfg = JSON.parse(localStorage.getItem('sanqian-settings-v1') || '{}');
         s = cfg.theme || localStorage.getItem('sanqian-theme') || 'system';
@@ -20,9 +20,10 @@
     })();
   </script>
   <link rel="icon" type="image/svg+xml" href="./assets/icons/favicon.svg" />
-  <link rel="stylesheet" href="./assets/css/styles.css?v=0.11.6" />
+  <link rel="stylesheet" href="./assets/css/styles.css?v=0.11.7" />
 </head>
 <body class="home-page" data-active-view="quote">
+  <div class="home-ambient" aria-hidden="true"></div>
   <div id="topbarMount"></div>
 
   <div class="notice" id="storageError" role="alert" hidden>
@@ -51,7 +52,7 @@
   <div class="reader-overlay" id="readerOverlay" hidden></div>
 
   <footer class="site-footer">
-    <p class="site-motto"><span class="motto-main">叁为万物肇始，仟喻山海万千；雧者，群鸟栖木，万物汇归之所。</span><span class="motto-tail">谓之叁仟集</span></p>
+    <p class="site-motto"><span class="motto-seg">叁为万物肇始，仟喻山海万千；</span><span class="motto-seg">雧者，群鸟栖木，万物汇归之所。</span><span class="motto-tail">谓之叁仟集</span></p>
   </footer>
 
   <dialog class="composer" id="composer" aria-labelledby="composerTitle">
@@ -98,8 +99,8 @@
 
   <div id="settingsMount"></div>
   <div class="toast" id="toast" role="status"></div>
-  <script src="./assets/vendor/lucide/lucide.js?v=0.11.6"></script>
-  <script src="./assets/data/content.js?v=0.11.6"></script>
-  <script type="module" src="./assets/js/app.js?v=0.11.6"></script>
+  <script src="./assets/vendor/lucide/lucide.js?v=0.11.7"></script>
+  <script src="./assets/data/content.js?v=0.11.7"></script>
+  <script type="module" src="./assets/js/app.js?v=0.11.7"></script>
 </body>
 </html>

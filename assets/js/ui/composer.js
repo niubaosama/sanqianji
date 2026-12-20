@@ -2,10 +2,10 @@
  * 摘句收录与编辑表单模块（Composer）
  * 专注摘句录入，支持自动保存草稿、已有标签点选与并发冲突保护。
  */
-import { esc, merged, toast, errorMessage, icons } from '../core/common.js?v=0.11.6';
-import * as Store from '../core/data-store.js?v=0.11.6';
-import { openDialog, closeDialog } from './shell.js?v=0.11.6';
-import { syncSelects } from './selects.js?v=0.11.6';
+import { esc, merged, toast, errorMessage, icons } from '../core/common.js?v=0.11.7';
+import * as Store from '../core/data-store.js?v=0.11.7';
+import { openDialog, closeDialog } from './shell.js?v=0.11.7';
+import { syncSelects } from './selects.js?v=0.11.7';
 
 const $ = id => document.getElementById(id);
 const FIELD_NAMES = ['content', 'author', 'quoteSource', 'kind', 'quoteTags'];
@@ -188,7 +188,7 @@ async function save(event) {
       author: v.author.trim() || '来自网络',
       source: v.quoteSource.trim(),
       kind: v.kind,
-      tags: selected.length ? selected : ['其它'],
+      tags: selected.length ? selected : ['生活'],
       likes: original?.likes || 0
     });
 
@@ -266,6 +266,7 @@ export function initComposer(options) {
 
   $('closeComposer').onclick = close;
   dialog.addEventListener('cancel', close);
+  dialog.onclick = event => { if (event.target === dialog) close(); };
   form.addEventListener('submit', save);
 
   window.addEventListener('beforeunload', event => {
