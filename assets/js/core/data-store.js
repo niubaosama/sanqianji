@@ -2,7 +2,7 @@
  * IndexedDB 持久化与跨标签页同步层
  * 负责个人收录、草稿和恢复前快照的事务读写，以及内置数据与本地记录合并。
  */
-import { DB_NAME, DB_VERSION, DB_STORES, SYNC_CHANNEL } from './constants.js?v=0.11.7';
+import { DB_NAME, DB_VERSION, DB_STORES, SYNC_CHANNEL } from './constants.js?v=0.11.8';
 
 let connection = null;
 const channel = typeof BroadcastChannel === 'function' ? new BroadcastChannel(SYNC_CHANNEL) : null;

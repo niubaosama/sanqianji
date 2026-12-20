@@ -221,8 +221,10 @@ html[data-style="modern"] .reader-content blockquote {
 }
 .reader-content.is-long blockquote { font-size: clamp(28px, 3.2vw, 44px); }
 .reader-content.is-very-long blockquote { font-size: clamp(22px, 2.3vw, 31px); line-height: 1.9; }
+html[data-text-size="xs"] .reader-content blockquote { font-size: clamp(26px, 3.3vw, 44px); }
 html[data-text-size="compact"] .reader-content blockquote { font-size: clamp(30px, 3.8vw, 50px); }
 html[data-text-size="large"] .reader-content blockquote { font-size: clamp(38px, 4.6vw, 62px); }
+html[data-text-size="xlarge"] .reader-content blockquote { font-size: clamp(42px, 5.2vw, 68px); }
 .is-leaving { opacity: 0; transform: translate3d(-18px, 0, 0); }
 .is-leaving-prev { opacity: 0; transform: translate3d(18px, 0, 0); }
 

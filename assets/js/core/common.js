@@ -2,8 +2,8 @@
  * 核心公共工具层（Core Common）
  * 提供 HTML 转义、Toast 提示、偏好读写、无缓存种子数据拉取、筛选排序与点赞管理。
  */
-import { STORAGE_KEYS, TYPE_PLURAL, NETWORK_SOURCE_RE } from './constants.js?v=0.11.7';
-import { merge } from './data-store.js?v=0.11.7';
+import { STORAGE_KEYS, TYPE_PLURAL, NETWORK_SOURCE_RE } from './constants.js?v=0.11.8';
+import { merge } from './data-store.js?v=0.11.8';
 
 let toastTimer;
 let seedPromise;

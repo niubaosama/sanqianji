@@ -1,7 +1,7 @@
 /**
  * 公共壳层（Shell）：挂载极简顶栏、设置弹窗、Dialog 滚动锁与单卡聚光光圈追踪
  */
-import { APP_VERSION, FONT_OPTIONS } from '../core/constants.js?v=0.11.7';
+import { APP_VERSION, FONT_OPTIONS } from '../core/constants.js?v=0.11.8';
 
 let spotlightBound = false;
 
@@ -180,7 +180,7 @@ export function initShell() {
       renderSelect('style', '界面画风', '朴素纸墨或现代简约留白', [['classic', '朴素纸墨'], ['modern', '现代留白']]) +
       renderSelect('theme', '明暗外观', '跟随系统或固定主题', [['system', '跟随系统'], ['light', '浅色'], ['dark', '深色']]) +
       renderSelect('siteFont', '全站字体', '导航、卡片、阅读页与表单统一使用', FONT_OPTIONS) +
-      renderSelect('textSize', '全站字号', '精确 px 档位切换，保留标题与正文的层级', [['compact', '较小 · 14px'], ['standard', '标准 · 16px'], ['large', '较大 · 18px']]) +
+      renderSelect('textSize', '全站字号', '精确 px 档位切换，保留标题与正文的层级', [['xs', '极小 · 13px'], ['compact', '较小 · 14px'], ['standard', '标准 · 16px'], ['large', '较大 · 18px'], ['xlarge', '特大 · 20px']]) +
       renderSelect('textWeight', '全站字重', '网页文字共用同一字重', [['normal', '正常'], ['medium', '中等'], ['bold', '加粗']]) +
       '<h3 class="settings-group-title">阅读效果</h3>' +
       renderToggle('keywordLine', '关键词线', '卡片与阅读页统一显示关键词笔触') +

@@ -2,14 +2,14 @@
  * 独立阅读页业务编排（Standalone Reader Page · 纯摘句版）
  * 支持首帧同步渲染（不等待 IndexedDB 与网络请求），再静默合并本地收录与远端更新。
  */
-import * as Common from '../core/common.js?v=0.11.7';
-import * as Store from '../core/data-store.js?v=0.11.7';
-import { initShell } from '../ui/shell.js?v=0.11.7';
-import { initSelects } from '../ui/selects.js?v=0.11.7';
-import { initSettings, getSettings, toggleTheme, toggleStyle, openSettingsDialog } from '../ui/settings.js?v=0.11.7';
-import { initBackup, refreshBackup } from '../ui/backup.js?v=0.11.7';
-import { createReaderController } from '../ui/reader-view.js?v=0.11.7';
-import { initSearch } from '../ui/search.js?v=0.11.7';
+import * as Common from '../core/common.js?v=0.11.8';
+import * as Store from '../core/data-store.js?v=0.11.8';
+import { initShell } from '../ui/shell.js?v=0.11.8';
+import { initSelects } from '../ui/selects.js?v=0.11.8';
+import { initSettings, getSettings, toggleTheme, toggleStyle, openSettingsDialog } from '../ui/settings.js?v=0.11.8';
+import { initBackup, refreshBackup } from '../ui/backup.js?v=0.11.8';
+import { createReaderController } from '../ui/reader-view.js?v=0.11.8';
+import { initSearch } from '../ui/search.js?v=0.11.8';
 
 const $ = id => document.getElementById(id);
 

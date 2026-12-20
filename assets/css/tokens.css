@@ -181,7 +181,17 @@ html[data-site-font="wenkai"]     { --site-font: var(--font-wenkai); }
 html[data-site-font="xiaowei"]    { --site-font: var(--font-xiaowei); }
 html[data-site-font="brush"]      { --site-font: var(--font-brush); }
 
-/* 全站精确 px 字号档位：较小 14px / 标准 16px / 较大 18px */
+/* 全站精确 px 字号档位：极小 13px / 较小 14px / 标准 16px / 较大 18px / 特大 20px */
+html[data-text-size="xs"] {
+  --fs-xs: 9.5px;
+  --fs-sm: 10.5px;
+  --fs-meta: 11.5px;
+  --fs-ui: 12.5px;
+  --fs-base: 13px;
+  --fs-card: 16px;
+  --fs-brand: 17px;
+  --fs-title: 20px;
+}
 html[data-text-size="compact"] {
   --fs-xs: 10px;
   --fs-sm: 11px;
@@ -201,6 +211,16 @@ html[data-text-size="large"] {
   --fs-card: 21px;
   --fs-brand: 22px;
   --fs-title: 26px;
+}
+html[data-text-size="xlarge"] {
+  --fs-xs: 12.5px;
+  --fs-sm: 14px;
+  --fs-meta: 15px;
+  --fs-ui: 16px;
+  --fs-base: 20px;
+  --fs-card: 23px;
+  --fs-brand: 24px;
+  --fs-title: 28px;
 }
 html[data-text-weight="medium"] { --text-weight: 500; }
 html[data-text-weight="bold"]   { --text-weight: 600; }

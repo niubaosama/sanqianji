@@ -2,17 +2,17 @@
  * 首页业务编排（Home Page · 纯摘句版）
  * 统一串联 Shell、Selects、Settings、Backup、Composer 与 Traffic 流动长廊。
  */
-import { STORAGE_KEYS } from '../core/constants.js?v=0.11.7';
-import * as Common from '../core/common.js?v=0.11.7';
-import * as Store from '../core/data-store.js?v=0.11.7';
-import { initShell } from '../ui/shell.js?v=0.11.7';
-import { initSelects } from '../ui/selects.js?v=0.11.7';
-import { initSettings, getSettings, toggleTheme, toggleStyle, openSettingsDialog } from '../ui/settings.js?v=0.11.7';
-import { initBackup, refreshBackup } from '../ui/backup.js?v=0.11.7';
-import { initComposer, openComposer } from '../ui/composer.js?v=0.11.7';
-import { createReaderController } from '../ui/reader-view.js?v=0.11.7';
-import { initSearch } from '../ui/search.js?v=0.11.7';
-import { initTraffic, renderTrafficStage, syncPlayback } from './traffic.js?v=0.11.7';
+import { STORAGE_KEYS } from '../core/constants.js?v=0.11.8';
+import * as Common from '../core/common.js?v=0.11.8';
+import * as Store from '../core/data-store.js?v=0.11.8';
+import { initShell } from '../ui/shell.js?v=0.11.8';
+import { initSelects } from '../ui/selects.js?v=0.11.8';
+import { initSettings, getSettings, toggleTheme, toggleStyle, openSettingsDialog } from '../ui/settings.js?v=0.11.8';
+import { initBackup, refreshBackup } from '../ui/backup.js?v=0.11.8';
+import { initComposer, openComposer } from '../ui/composer.js?v=0.11.8';
+import { createReaderController } from '../ui/reader-view.js?v=0.11.8';
+import { initSearch } from '../ui/search.js?v=0.11.8';
+import { initTraffic, renderTrafficStage, syncPlayback } from './traffic.js?v=0.11.8';
 
 const $ = id => document.getElementById(id);
 const $$ = selector => [...document.querySelectorAll(selector)];

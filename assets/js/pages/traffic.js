@@ -3,8 +3,8 @@
  * 负责卡片槽位复用、多行不重复渐进滚动（最多 20 行）、单行按住/拖动暂停、
  * 屏外自动暂停节能（IntersectionObserver）与静态等宽网格切换。
  */
-import { cleanSource, likes, readerUrl } from '../core/common.js?v=0.11.7';
-import { toHTML as keywordsToHTML } from '../core/keywords.js?v=0.11.7';
+import { cleanSource, likes, readerUrl } from '../core/common.js?v=0.11.8';
+import { toHTML as keywordsToHTML } from '../core/keywords.js?v=0.11.8';
 
 const MAX_LANES = 20;
 const BATCH_APPEND_ROWS = 2;
@@ -32,6 +32,7 @@ let gridItems = [];
 let gridRendered = 0;
 let isGridMode = false;
 let appendQueueRaf = 0;
+let prewarmTimer = 0;
 let observersBound = false;
 let laneVisObserver = null;
 let sentinelObserver = null;
@@ -411,6 +412,22 @@ function appendMoreLanes(count = BATCH_APPEND_ROWS) {
   appendQueueRaf = requestAnimationFrame(step);
 }
 
+// 首屏完成后的后台空闲预热：每 24ms 静默构建 1 条剩余屏外轨道（屏外行默认隐藏暂停，零掉帧，彻底解决手机快速滑动空白等待）
+function schedulePrewarmLanes() {
+  clearTimeout(prewarmTimer);
+  if (!current || isGridMode || renderedRows >= laneGroups.length) return;
+  prewarmTimer = setTimeout(() => {
+    prewarmTimer = 0;
+    if (!current || isGridMode || renderedRows >= laneGroups.length) return;
+    if (document.hidden || document.body.classList.contains('in-reader')) return;
+    if (!appendQueueRaf) {
+      renderSingleLane(renderedRows);
+      renderedRows++;
+      sentinel.hidden = renderedRows >= laneGroups.length;
+    }
+    if (renderedRows < laneGroups.length) schedulePrewarmLanes();
+  }, 24);
+}
 // 静态网格增量追加（只创建/填充新增卡片，绝不重写已有卡片，触底自动懒加载）
 function appendMoreGrid(count = GRID_BATCH_SIZE) {
   if (!current || !isGridMode || gridRendered >= gridItems.length) {
@@ -475,13 +492,13 @@ export function initTraffic() {
           lane.node.classList.toggle('is-in-view', entry.isIntersecting);
           syncLanePlayback(lane);
         });
-      }, { rootMargin: '500px 0px' });
+      }, { rootMargin: '750px 0px' });
 
       sentinelObserver = new IntersectionObserver(entries => {
         if (entries.some(entry => entry.isIntersecting)) {
           triggerSentinelLoad();
         }
-      }, { rootMargin: '700px 0px' });
+      }, { rootMargin: '1100px 0px' });
       sentinelObserver.observe(sentinel);
     }
 
@@ -502,6 +519,8 @@ export function renderTrafficStage(items, { scope, speed, limit }) {
     cancelAnimationFrame(appendQueueRaf);
     appendQueueRaf = 0;
   }
+  clearTimeout(prewarmTimer);
+  prewarmTimer = 0;
   const isMobile = innerWidth <= 640;
   const gap = isMobile ? 10 : 14;
   const cardHeight = isMobile ? 164 : 172;
@@ -565,5 +584,6 @@ export function renderTrafficStage(items, { scope, speed, limit }) {
   renderLaneRange(0, initialRows);
 
   syncPlayback();
+  schedulePrewarmLanes();
   return { fixed: false, shown: totalShown };
 }

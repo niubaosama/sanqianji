@@ -2,11 +2,11 @@
  * 完整备份与事务恢复模块（Backup & Recovery）
  * 支持含图片原文件的 JSON 导出、SHA-256 完整性校验、恢复前预览与撤销上次恢复。
  */
-import { APP_VERSION, BACKUP_PREF_KEYS, STORAGE_KEYS, SAFE_IMAGE_URL_RE, TYPE_LABELS } from '../core/constants.js?v=0.11.7';
-import { esc, merged, toast, errorMessage, isSeedItem } from '../core/common.js?v=0.11.7';
-import * as Store from '../core/data-store.js?v=0.11.7';
-import { closeDialog } from './shell.js?v=0.11.7';
-import { reloadSettings } from './settings.js?v=0.11.7';
+import { APP_VERSION, BACKUP_PREF_KEYS, STORAGE_KEYS, SAFE_IMAGE_URL_RE, TYPE_LABELS } from '../core/constants.js?v=0.11.8';
+import { esc, merged, toast, errorMessage, isSeedItem } from '../core/common.js?v=0.11.8';
+import * as Store from '../core/data-store.js?v=0.11.8';
+import { closeDialog } from './shell.js?v=0.11.8';
+import { reloadSettings } from './settings.js?v=0.11.8';
 
 const $ = id => document.getElementById(id);
 

@@ -2,10 +2,10 @@
  * 全站外观与阅读偏好管理（Settings）
  * 支持明暗主题 × 画风主题（朴素纸墨 / 现代留白）正交组合并持久化保存。
  */
-import { STORAGE_KEYS, GOOGLE_FONT_FAMILIES } from '../core/constants.js?v=0.11.7';
-import { readPref, writePref, toast, errorMessage, icons, reducedMotion } from '../core/common.js?v=0.11.7';
-import { openDialog, closeDialog } from './shell.js?v=0.11.7';
-import { syncSelects, closeSelects } from './selects.js?v=0.11.7';
+import { STORAGE_KEYS, GOOGLE_FONT_FAMILIES } from '../core/constants.js?v=0.11.8';
+import { readPref, writePref, toast, errorMessage, icons, reducedMotion } from '../core/common.js?v=0.11.8';
+import { openDialog, closeDialog } from './shell.js?v=0.11.8';
+import { syncSelects, closeSelects } from './selects.js?v=0.11.8';
 
 const DEFAULTS = {
   style: 'modern',
@@ -36,7 +36,7 @@ const RANGES = {
 const ENUMS = {
   style: ['classic', 'modern'],
   theme: ['system', 'light', 'dark'],
-  textSize: ['compact', 'standard', 'large'],
+  textSize: ['xs', 'compact', 'standard', 'large', 'xlarge'],
   textWeight: ['normal', 'medium', 'bold'],
   siteFont: ['default', 'system', 'noto-sans', 'noto-serif', 'wenkai', 'xiaowei', 'brush'],
   keywordThickness: ['thin', 'standard', 'bold'],

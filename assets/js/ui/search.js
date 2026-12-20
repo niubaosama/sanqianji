@@ -3,8 +3,8 @@
  * 复用详情页快捷面板（.reader-quick-dialog / .reader-quick-item）视觉风格，
  * 支持按全部、正文（按字）、作者、出处实时检索并直达阅读视图。
  */
-import * as Common from '../core/common.js?v=0.11.7';
-import { openDialog, closeDialog } from './shell.js?v=0.11.7';
+import * as Common from '../core/common.js?v=0.11.8';
+import { openDialog, closeDialog } from './shell.js?v=0.11.8';
 
 const QUICK_HINTS = ['刘备', '苏轼', '鲁迅', '论语', '三国志', '时间', '自由', '勇气'];
 

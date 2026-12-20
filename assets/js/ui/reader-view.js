@@ -2,11 +2,11 @@
  * 公共阅读器视图模块（Reader View）
  * 同时支撑首页站内零重载秒开阅读（Overlay 模式）与独立 reader.html 页面的首帧同步渲染。
  */
-import { STORAGE_KEYS, TAG_HUES } from '../core/constants.js?v=0.11.7';
-import * as Common from '../core/common.js?v=0.11.7';
-import * as Keywords from '../core/keywords.js?v=0.11.7';
-import { openDialog, closeDialog } from './shell.js?v=0.11.7';
-import { getSettings } from './settings.js?v=0.11.7';
+import { STORAGE_KEYS, TAG_HUES } from '../core/constants.js?v=0.11.8';
+import * as Common from '../core/common.js?v=0.11.8';
+import * as Keywords from '../core/keywords.js?v=0.11.8';
+import { openDialog, closeDialog } from './shell.js?v=0.11.8';
+import { getSettings } from './settings.js?v=0.11.8';
 
 const $ = id => document.getElementById(id);
 
